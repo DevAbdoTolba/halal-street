@@ -1,5 +1,6 @@
 "use client";
 
+import { NotebookLink } from "@/components/NotebookHeader";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { track } from "@/lib/analytics-client";
 import {
@@ -11,11 +12,8 @@ import {
 } from "@/lib/format";
 import type { Stock } from "@/lib/types";
 
-const PICK_ORDER = ["EGAL", "MFPC", "AMOC", "ARCC", "MCQE", "SAUD", "FAIT"];
-
-function stockMap(stocks: Stock[]) {
-  return new Map(stocks.map((stock) => [stock.ticker, stock]));
-}
+import { eligible } from "@/lib/criteria";
+import { project } from "@/lib/journey";
 
 function money(value: number | null | undefined, currency: "egp" | "usd", fx: number): string {
   if (value == null || !Number.isFinite(value)) return NA;
@@ -26,9 +24,7 @@ function money(value: number | null | undefined, currency: "egp" | "usd", fx: nu
 function monthlyContribution(futureValue: number, annualRatePct: number, years: number): number | null {
   const months = years * 12;
   if (!(futureValue > 0) || !(months > 0) || annualRatePct < 0) return null;
-  if (annualRatePct === 0) return futureValue / months;
-  const monthlyRate = Math.pow(1 + annualRatePct / 100, 1 / 12) - 1;
-  return (futureValue * monthlyRate) / (Math.pow(1 + monthlyRate, months) - 1);
+  return futureValue / project(1, years, annualRatePct, 0, 0, 0).total;
 }
 
 function Step({
@@ -252,8 +248,7 @@ export function Purify({ stocks, initialTicker }: { stocks: Stock[]; initialTick
 
 export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }) {
   const picks = useMemo(() => {
-    const byTicker = stockMap(stocks);
-    return PICK_ORDER.map((ticker) => byTicker.get(ticker)).filter((stock): stock is Stock => Boolean(stock?.retirement_dividend_pick));
+    return stocks.filter(stock=>eligible(stock) && (stock.financials.dividend_yield_pct??0)>0);
   }, [stocks]);
 
   const [currency, setCurrency] = useState<"egp" | "usd">("egp");
@@ -263,7 +258,7 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
   const [step, setStep] = useState(1);
   const [spend, setSpend] = useState("");
   const [years, setYears] = useState("");
-  const [selected, setSelected] = useState<string[]>(picks.map((stock) => stock.ticker));
+  const [selected, setSelected] = useState<string[]>([]);
   const [custom, setCustom] = useState(false);
   const [weights, setWeights] = useState<Record<string, string>>({});
 
@@ -337,7 +332,7 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
   return (
     <section>
       <div className="page-head">
-        <h1>التقاعد الحلال</h1>
+        <h1>التقاعد الحلال</h1><NotebookLink className="book-link" href="/#future">جرّب خطة بسيطة من غير اختيار أسهم</NotebookLink>
       </div>
       <div className="assumptions">
         <label>
@@ -451,6 +446,7 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
             <p className="hint">تظهر الخطة بعد المصروف والمدة.</p>
           ) : (
             <div className="stack">
+              {!chosen.length && <p>اختار من الجدول تحت عشان تحسب مثال من التوزيعات السابقة. مفيش ضمان إنها تستمر.</p>}
               <div className="plan-head">
                 <div>
                   <div className="muted small">الاستثمار الشهري المطلوب</div>
@@ -478,12 +474,12 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
                 )}
               </div>
               <p className="hint">
-                رأس المال = المصروف السنوي المستهدف ÷ عائد التوزيعات المرجح للمختارات الموثقة.
+                رأس المال = المصروف السنوي المستهدف ÷ عائد التوزيعات المرجح لاختياراتك.
                 الاستثمار الشهري هو القسط اللازم لبلوغ ذلك الرأس مال خلال المدة عند العائد المتوقع.
                 سعر الدولار المستخدم {formatNumber(fx)} ج.م.
               </p>
               <div className="page-head">
-                <h2 className="step-title">توزيع الاستثمار الشهري على الأسهم الحلال المقترحة</h2>
+                <h2 className="step-title">توزيع الاستثمار الشهري على الأسهم اللي بتختارها للتجربة</h2>
                 <button
                   className="quiet"
                   type="button"

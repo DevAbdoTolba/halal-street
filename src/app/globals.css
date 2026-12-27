@@ -773,7 +773,7 @@ details.group summary {
 .legal-boot { min-height: 100vh; background: var(--bg); }
 
 .analytics-page { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; display: grid; gap: 16px; }
-.analytics-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+.analytics-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .analytics-head h1 { margin: 0; font-size: clamp(32px, 4vw, 48px); }
 .analytics-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .analytics-filters button, .analytics-filters select, .analytics-filters input { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 10px; }

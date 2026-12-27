@@ -47,6 +47,7 @@ type Dashboard = {
 
 const EVENT_LABELS: Record<string, string> = {
   disclaimer_accepted: "قبول إخلاء المسؤولية",
+  lesson_open: "بدء تجربة", lesson_interact: "تفاعل مع تجربة", lesson_complete: "إكمال تجربة", journey_return: "رجوع للدفتر",
   path_step: "مرحلة المسار",
   path_completed: "إكمال المسار",
   screener_filter: "فلتر الأسهم",

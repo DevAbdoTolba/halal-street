@@ -1,3 +1,4 @@
+import { limits } from "./criteria";
 import type { Methodology, Stock } from "./types";
 
 export type Egx33Computed = {
@@ -39,9 +40,9 @@ export function computeEgx33(stock: Stock): Egx33Computed {
   );
   const income = stock.aaoifi_ratios.non_compliant_income_pct;
   const ratiosAvailable = debt != null || cash != null || income != null;
-  const debtPass = debt == null ? null : debt <= 33;
-  const cashPass = cash == null ? null : cash <= 33;
-  const incomePass = income == null ? null : income <= 5;
+  const debtPass = debt == null ? null : debt <= limits.egx;
+  const cashPass = cash == null ? null : cash <= limits.egx;
+  const incomePass = income == null ? null : income <= limits.income;
   let passes: boolean | null = null;
   if (debtPass != null && cashPass != null && incomePass != null) {
     passes = debtPass && cashPass && incomePass;
@@ -70,7 +71,7 @@ export function computeEgx33(stock: Stock): Egx33Computed {
 export function aaoifiMarketCapBreach(stock: Stock): boolean {
   const debt = stock.aaoifi_ratios.interest_debt_to_market_cap_pct;
   const cash = stock.aaoifi_ratios.cash_and_interest_bearing_to_market_cap_pct;
-  return (debt != null && debt > 30) || (cash != null && cash > 30);
+  return (debt != null && debt > limits.capital) || (cash != null && cash > limits.capital);
 }
 
 export function egx33AssetTestPass(stock: Stock): boolean {
@@ -82,5 +83,5 @@ export function methodologyCaption(methodology: Methodology): string {
   if (methodology === "egx33") {
     return "منهجية مؤشر EGX33: 33٪ من الأصول أو القيمة السوقية أيهما أكبر، مع بقاء عضوية المؤشر كما نُشرت.";
   }
-  return "معيار AAOIFI الأشد: الديون والنقد ≤ 30٪ من القيمة السوقية — الافتراضي بدون منطقة رمادية في العرض.";
+  return "فحص دفتر المبني على AAOIFI يقارن الديون والنقد كلًّا على حدة بـ٣٠٪ من القيمة السوقية، والدخل غير المتوافق بـ٥٪ من الإيرادات. هامش المراجعة الخاص بدفتر يبدأ فوق ٢٧٪ و٤٪.";
 }

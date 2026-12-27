@@ -6,10 +6,11 @@ import { AnalyticsRoot } from "@/components/AnalyticsRoot";
 import { clientAnalyticsConfig } from "@/lib/analytics-providers";
 import "./globals.css";
 import "./notebook.css";
+import "./journey.css";
 
 export const metadata: Metadata = {
   title: "دفتر | Daftar",
-  description: "سجّل رصيدك وشوف فلوسك اتغيّرت إزاي مع الوقت. دفتر فلوس شخصي بالجنيه المصري.",
+  description: "احسب فلوسك تكفّيك كام يوم، سجّل تقدّمك واتعلّم الاستثمار الحلال بتجارب بالجنيه المصري.",
   applicationName: "دفتر",
   appleWebApp: {
     title: "دفتر",

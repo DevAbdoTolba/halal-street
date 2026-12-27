@@ -1,3 +1,4 @@
+import { freshJourney, readJourney, type Journey } from "./journey.ts";
 // All amounts are integer piastres. Dates are Cairo calendar days, never UTC instants.
 export type Entry = {
   id: string;
@@ -7,12 +8,13 @@ export type Entry = {
 };
 
 export type Ledger = {
-  version: 1;
+  version: 2;
+  journey: Journey;
   goal: { name: string; target: number } | null;
   entries: Entry[];
 };
 
-export const emptyLedger: Ledger = { version: 1, goal: null, entries: [] };
+export const emptyLedger: Ledger = { version: 2, journey: freshJourney, goal: null, entries: [] };
 export const ledgerKey = "daftar-balances-v1";
 
 export function cairoDay(date = new Date()) {
@@ -62,7 +64,7 @@ export function progress({ entries, goal }: Ledger) {
 
 export function readLedger(raw: string, today: string): Ledger {
   const data = JSON.parse(raw);
-  if (data?.version !== 1 || !Array.isArray(data.entries)) throw new Error("Invalid notebook");
+  if (![1, 2].includes(data?.version) || !Array.isArray(data.entries)) throw new Error("Invalid notebook");
   const { goal } = data;
   if (goal !== null && (!validMoney(goal?.target) || !goal.target ||
     typeof goal.name !== "string" || !goal.name.trim() || goal.name.length > 50)) throw new Error("Invalid goal");
@@ -75,5 +77,5 @@ export function readLedger(raw: string, today: string): Ledger {
     ids.add(id);
     return { id, amount, day, note };
   });
-  return { version: 1, goal: goal && { name: goal.name, target: goal.target }, entries: byDay(entries) };
+  return { version: 2, journey: data.version === 1 ? freshJourney : readJourney(data.journey), goal: goal && { name: goal.name, target: goal.target }, entries: byDay(entries) };
 }

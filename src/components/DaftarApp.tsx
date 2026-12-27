@@ -1,5 +1,6 @@
 "use client";
 
+import { NotebookLink } from "@/components/NotebookHeader";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { HistoryChart } from "@/components/HistoryChart";
@@ -9,7 +10,9 @@ import { LegalGate } from "@/components/LegalGate";
 import { Library } from "@/components/Library";
 import { MarketDesk } from "@/components/MarketDesk";
 import { PaperTrade } from "@/components/PaperTrade";
-import { PathFlow } from "@/components/PathFlow";
+import { TimeMachine } from "./journey/TimeMachine";
+import { Companies, CompanyStory } from "./journey/Company";
+import { limits } from "@/lib/criteria";
 import { Purify, Retire } from "@/components/PlanFlows";
 import { Zakat } from "@/components/ZakatFlow";
 import { RatioBar } from "@/components/RatioBar";
@@ -43,8 +46,8 @@ import { readLegalPledge, type LegalPledge } from "@/lib/legal-pledge";
 import { track, trackPageview } from "@/lib/analytics-client";
 import { migrateLegacyStorage } from "@/lib/storage-migrate";
 
-type Tab = "paper" | "gold" | "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
-type StockView = "table" | "sectors" | "history";
+type Tab = "paper" | "gold" | "time" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
+type StockView = "beginner" | "table" | "sectors" | "history";
 type SortKey = "name" | "status" | "price" | "yield" | "pe" | "debt";
 type SortDir = "asc" | "desc";
 
@@ -68,7 +71,7 @@ function StatusMark({ status }: { status: ShariahStatus }) {
   );
 }
 
-export function DaftarApp({ tool }: { tool: Tab }) {
+export function DaftarApp({ tool,ticker }: { tool: Tab; ticker?:string }) {
   const tab = tool === "paper" ? "portfolio" : tool === "gold" ? "market" : tool;
   const portfolioMode = tool === "paper" ? "paper" : "real";
   const [loading, setLoading] = useState(true);
@@ -106,7 +109,7 @@ export function DaftarApp({ tool }: { tool: Tab }) {
   const [drawerAdd, setDrawerAdd] = useState(false);
   const [purifyTicker, setPurifyTicker] = useState("");
   const [marketSymbol, setMarketSymbol] = useState("COMI");
-  const [stockView, setStockView] = useState<StockView>("table");
+  const [stockView, setStockView] = useState<StockView>("beginner");
   function openTab(next: Tab) {
     window.location.hash = next;
   }
@@ -300,7 +303,7 @@ export function DaftarApp({ tool }: { tool: Tab }) {
 
   if (!pledge) {
     return (
-      <div className="financial-tool">
+      <div className="financial-tool" data-clarity-mask="true">
         <LegalGate
           mode="sign"
           pledge={null}
@@ -317,7 +320,7 @@ export function DaftarApp({ tool }: { tool: Tab }) {
 
   if (loading) {
     return (
-      <div className="financial-tool">
+      <div className="financial-tool" data-clarity-mask="true">
         <div className="main muted">جاري تحميل البيانات الموثقة...</div>
       </div>
     );
@@ -325,14 +328,14 @@ export function DaftarApp({ tool }: { tool: Tab }) {
 
   if (error || !metadata || !history) {
     return (
-      <div className="financial-tool">
+      <div className="financial-tool" data-clarity-mask="true">
         <div className="main error">{error || "البيانات غير متاحة"} <button className="quiet" onClick={() => location.reload()}>حاول تاني</button></div>
       </div>
     );
   }
 
   return (
-    <div className="financial-tool">
+    <div className="financial-tool" data-clarity-mask="true">
       <main className="main">
         <div className="tool-info">
           <span className="stamp">{lastUpdatedLabel}</span>
@@ -349,26 +352,21 @@ export function DaftarApp({ tool }: { tool: Tab }) {
         </div>
         {refreshNote && <p className="hint">{refreshNote}</p>}
 
-        {tab === "path" && (
-          <PathFlow
-            onZakat={() => openTab("zakat")}
-            onScreener={() => openTab("screener")}
-            onPaper={() => openTab("paper")}
-            onTools={() => { window.location.hash = "all"; }}
-          />
-        )}
+        {tab === "time" && <TimeMachine history={history} stocks={stocks}/>}
         {tab === "glossary" && <Glossary />}
 
         {tab === "screener" && (
           <div className="page-head">
             <div>
-              <p className="eyebrow">فحص موثق</p>
+              <NotebookLink className="book-link" href="/#shop">يعني إيه سهم؟</NotebookLink>
               <h1>الأسهم</h1>
             </div>
           </div>
         )}
         {tab === "screener" && (
+          stockView==="beginner" ? <button className="book-link" onClick={()=>setStockView("table")}>جدول الأسهم والفحص المتقدّم ←</button> :
           <div className="segment" style={{ marginBottom: 12 }}>
+            <button className="quiet" type="button" onClick={()=>setStockView("beginner")}>ابدأ هنا</button>
             <button className={stockView === "table" ? "on" : ""} type="button" onClick={() => { track("screener_filter", { view: "table" }); setStockView("table"); }}>
               جدول الأسهم
             </button>
@@ -380,6 +378,7 @@ export function DaftarApp({ tool }: { tool: Tab }) {
             </button>
           </div>
         )}
+        {tab === "screener" && stockView === "beginner" && <Companies stocks={stocks} select={stock=>{setDrawerAdd(false);setSelected(stock);track("screener_filter",{view:"company"})}}/>}
         {tab === "screener" && stockView === "history" && <HistoryView history={history} />}
         {tab === "screener" && stockView === "sectors" && (
           <SectorMap
@@ -457,7 +456,7 @@ export function DaftarApp({ tool }: { tool: Tab }) {
           />
         )}
         {tab === "portfolio" && (
-          <PortfolioView
+          <PortfolioView key={tool + (ticker ?? "")} initialTicker={ticker}
             stocks={stocks}
             initialMode={portfolioMode}
             portfolio={portfolio}
@@ -490,7 +489,7 @@ export function DaftarApp({ tool }: { tool: Tab }) {
         )}
       </main>
 
-      {selected && (
+      {tab==="screener" && selected && (
         <StockDrawer
           key={`${selected.ticker}-${drawerAdd ? "add" : "view"}`}
           stock={selected}
@@ -614,7 +613,7 @@ function Screener(props: {
   useEffect(() => {
     const needle = props.query.trim();
     if (needle.length < 2) return;
-    const timer = window.setTimeout(() => track("screener_filter", { q: needle.slice(0, 24) }), 600);
+    const timer = window.setTimeout(() => track("screener_filter", { search: true }), 600);
     return () => window.clearTimeout(timer);
   }, [props.query]);
   return (
@@ -845,11 +844,13 @@ function StockDrawer({
             إغلاق
           </button>
         </div>
-        <p className="small">{stock.shariah_reason_ar}</p>
-        <RatioBar label="الديون / القيمة السوقية" value={r.interest_debt_to_market_cap_pct} limit={30} />
-        <RatioBar label="الديون / الأصول" value={r.interest_debt_to_assets_pct} limit={33} />
-        <RatioBar label="النقد / القيمة السوقية" value={r.cash_and_interest_bearing_to_market_cap_pct} limit={30} />
-        <RatioBar label="الدخل غير المتوافق" value={r.non_compliant_income_pct} limit={5} />
+        <CompanyStory stock={stock} onClose={onClose}/>
+        <details className="group">
+        <summary>نسب الفحص والمؤشرات المالية</summary>
+        <RatioBar label="الديون / القيمة السوقية" value={r.interest_debt_to_market_cap_pct} limit={limits.capital} />
+        <RatioBar label="الديون / الأصول" value={r.interest_debt_to_assets_pct} limit={limits.egx} />
+        <RatioBar label="النقد / القيمة السوقية" value={r.cash_and_interest_bearing_to_market_cap_pct} limit={limits.capital} />
+        <RatioBar label="الدخل غير المتوافق" value={r.non_compliant_income_pct} limit={limits.income} />
         <p className="hint">نسبة التطهير: {formatPct(r.purification_ratio_pct)} · فترة البيانات: {r.data_period}</p>
         {methodology === "egx33" && (
           <p className="hint">
@@ -878,6 +879,7 @@ function StockDrawer({
           <Metric label="أدنى 52 أسبوعًا" value={formatEgp(f.week_52_low)} />
         </div>
         <WeekRange low={f.week_52_low} high={f.week_52_high} price={f.price_egp} />
+        </details>
         <div className="actions">
           <button className="primary" type="button" onClick={() => setAdding(true)}>
             إضافة للمحفظة
@@ -1100,7 +1102,7 @@ function HistoryView({
       </div>
       <p className="hint" style={{ marginTop: 12 }}>
         {history.metadata.range.monthly_points} نقطة شهرية من {history.metadata.range.start} إلى {history.metadata.range.end}.
-        الذهب وS&P 500 للمقارنة السعرية. المصدر: {history.metadata.source}
+        عقود الذهب وS&P 500 للمقارنة السعرية. المصدر: {history.metadata.source}
       </p>
       <div className="table-shell" style={{ maxHeight: "none" }}>
         <table>
@@ -1138,7 +1140,7 @@ function HistoryView({
 }
 
 function PortfolioView({
-  stocks,
+  stocks, initialTicker,
   initialMode,
   portfolio,
   viewerName,
@@ -1149,6 +1151,7 @@ function PortfolioView({
   onNote,
 }: {
   stocks: Stock[];
+  initialTicker?:string;
   initialMode: "real" | "paper";
   portfolio: PortfolioPayload;
   viewerName: string;
@@ -1175,10 +1178,7 @@ function PortfolioView({
   const [noteTicker, setNoteTicker] = useState(stocks[0]?.ticker ?? "");
   const [noteBody, setNoteBody] = useState("");
   const [more, setMore] = useState(false);
-  const [mode, setMode] = useState<"real" | "paper">(initialMode);
-  useEffect(() => {
-    setMode(initialMode);
-  }, [initialMode]);
+  const mode=initialMode;
 
   const rows = portfolio.holdings.map((holding) => {
     const stock = byTicker.get(holding.ticker);
@@ -1208,24 +1208,18 @@ function PortfolioView({
   return (
     <section>
       <div className="page-head">
-        <h1>محفظتي والتداول التدريبي</h1>
+        <h1>{mode==="paper"?"تداول تدريبي":"محفظتي"}</h1>
         {mode === "real" && (
           <button className="primary" type="button" onClick={() => setOpen(true)}>
             + إضافة سهم
           </button>
         )}
       </div>
-      <div className="segment" style={{ marginBottom: 12 }}>
-        <button className={mode === "real" ? "on" : ""} type="button" onClick={() => setMode("real")}>
-          محفظتي الحقيقية
-        </button>
-        <button className={mode === "paper" ? "on" : ""} type="button" onClick={() => setMode("paper")}>
-          التداول التدريبي (100,000 ج.م افتراضي)
-        </button>
-      </div>
-      {mode === "paper" && <PaperTrade stocks={stocks} />}
+      {mode === "real" && <a className="book-link" href="#paper">جرّب في حساب افتراضي</a>}
+      {mode === "paper" && <PaperTrade initialTicker={initialTicker} stocks={stocks} />}
       {mode === "real" && (
       <>
+      {rows.length>0 && <p className="hint">راجع <a href="#zakat">زكاة المحفظة</a> و<a href="#purify">تطهير الأرباح</a> حسب حيازاتك.</p>}
       {viewerName && <p className="hint">الحفظ مرتبط بـ {viewerName}</p>}
       {error && <p className="error">{error}</p>}
       <div className="summary-strip">

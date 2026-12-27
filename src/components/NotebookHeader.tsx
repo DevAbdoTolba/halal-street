@@ -3,11 +3,11 @@
 // A full document navigation unloads any replay script from /tools before balances appear.
 /* eslint-disable @next/next/no-html-link-for-pages */
 
-import { BookOpen, History, LayoutGrid, Moon, Settings, Sun } from "lucide-react";
+import { BookOpen, Map as JourneyMap, LayoutGrid, ChartNoAxesCombined, Moon, Settings, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 
-type Section = "home" | "history" | "tools";
+type Section = "home" | "journey" | "tools" | "market";
 
 export function NotebookHeader({ section, settings }: { section: Section; settings?: () => void }) {
   const [dark, setDark] = useState(false);
@@ -34,8 +34,9 @@ export function NotebookHeader({ section, settings }: { section: Section; settin
         </a>
         <nav aria-label="التنقل الرئيسي">
           <a href="/#home" aria-current={section === "home" ? "page" : undefined}><BookOpen />دفتري</a>
-          <a href="/#history" aria-current={section === "history" ? "page" : undefined}><History />السجل</a>
-          <a href="/tools" aria-current={section === "tools" ? "page" : undefined}><LayoutGrid />الأدوات</a>
+          <a href="/#journey" aria-current={section === "journey" ? "page" : undefined}><JourneyMap />رحلتي</a>
+          <a href="/tools#screener" aria-current={section === "market" ? "page" : undefined}><ChartNoAxesCombined />السوق</a>
+          <a href="/tools#all" aria-current={section === "tools" ? "page" : undefined}><LayoutGrid />الأدوات</a>
         </nav>
         <div className="book-utils">
           <button type="button" className="round" onClick={toggle} aria-label={dark ? "الوضع الفاتح" : "الوضع الداكن"}>
@@ -47,4 +48,11 @@ export function NotebookHeader({ section, settings }: { section: Section; settin
       </div>
     </header>
   );
+}
+
+// Leaving /tools must unload third-party scripts before rendering financial data.
+export function NotebookLink({href, className, children}: {
+  href: string; className?: string; children: React.ReactNode;
+}) {
+  return <a href={href} className={className}>{children}</a>;
 }

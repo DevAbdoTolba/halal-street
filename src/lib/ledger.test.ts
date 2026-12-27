@@ -27,7 +27,7 @@ test("progress compares snapshots, including after deleting or editing an entry"
   const goal = { name: "طوارئ", target: 350 };
   assert.equal(progress({ ...ledger, goal }).remaining, 0);
   const edited = [{ ...entries[0], amount: 200 }, ...entries.slice(1)];
-  assert.deepEqual(progress({ goal, version: 1, entries: edited }), { change: -100, suggestGoal: false, remaining: 150 });
+  assert.deepEqual(progress({ ...ledger, goal, entries: edited }), { change: -100, suggestGoal: false, remaining: 150 });
 });
 
 test("backups round trip and reject duplicate, invalid or future entries and malformed goals", () => {
@@ -38,4 +38,10 @@ test("backups round trip and reject duplicate, invalid or future entries and mal
   for (const changes of [{ day: "2025-02-29" }, { day: "2026-01-06" }, { amount: -1 }, { amount: 0.1 }]) {
     assert.throws(() => restore([{ ...entries[0], ...changes }]));
   }
+});
+
+test("version 1 notebook backups retain all check-ins on upgrade", () => {
+  const original = JSON.stringify({ version: 1, goal: null, entries });
+  assert.deepEqual(readLedger(original, "2026-02-01"), ledger);
+  assert.throws(() => readLedger(JSON.stringify({ ...ledger, journey: { ...ledger.journey, active: "bad" } }), "2026-02-01"));
 });

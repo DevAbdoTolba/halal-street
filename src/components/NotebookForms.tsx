@@ -125,12 +125,12 @@ export function SettingsPanel({ ledger, goal, restore }: { ledger: Ledger; goal:
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
-  if (backup) return <Confirmation text={`النسخة فيها ${backup.entries.length} تسجيل. استرجاعها هيستبدل كل التسجيلات والهدف الحالي. متأكد؟`}
+  if (backup) return <Confirmation text={`النسخة فيها ${backup.entries.length} تسجيل. استرجاعها هيستبدل التسجيلات والهدف والخطة والتقدّم. متأكد؟`}
     action="استبدل الدفتر" cancel={() => setBackup(null)} confirm={() => restore(backup)} />;
   return (
     <div className="book-settings">
       {ledger.entries.length > 0 && <button onClick={goal}><Target />هدف التوفير</button>}
-      <p>رصيدك وملاحظاتك محفوظين في المتصفح ده بس. لو مسحت بياناته أو غيّرت الجهاز هتحتاج نسخة احتياطية. احتفظ بالملف في مكان آمن.</p>
+      <p>رصيدك وملاحظاتك وخطتك وتقدّمك محفوظين في المتصفح ده بس. لو مسحت بياناته أو غيّرت الجهاز هتحتاج نسخة احتياطية. احتفظ بالملف في مكان آمن.</p>
       <button onClick={download}><Download />نزّل نسخة احتياطية</button>
       <label><Upload />استرجع نسخة من ملف
         <input type="file" accept=".json,application/json" onChange={async e => {

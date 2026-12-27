@@ -1,3 +1,4 @@
+import { eligible } from "./criteria";
 import { sql } from "./db";
 import { getStock } from "./ready";
 
@@ -79,12 +80,14 @@ export async function tradePaper(
   ticker: string,
   side: "buy" | "sell",
   shares: number,
+  expectedPrice?:number,
 ): Promise<string | null> {
   if (!(shares > 0) || shares > MAX_SHARES) return "عدد الأسهم غير صالح";
   const stock = await getStock(ticker);
   if (!stock) return "السهم غير موجود في البيانات الموثقة";
-  if (stock.shariah_status !== "halal") return "التداول التدريبي يقبل الأسهم المصنفة حلال فقط";
+  if (side === "buy" && !eligible(stock)) return "السهم غير متاح للشراء التدريبي";
   const price = stock.financials.price_egp;
+  if (expectedPrice !== undefined && price !== expectedPrice) return "السعر اتغيّر. حدّث الصفحة وراجع الحسبة الأول.";
   if (price == null || !(price > 0)) return "سعر السهم غير متاح";
 
   await ensureAccount(owner);
