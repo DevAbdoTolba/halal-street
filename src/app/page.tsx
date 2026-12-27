@@ -1,5 +1,5 @@
-import { DaftarApp } from "@/components/DaftarApp";
+import { NotebookHome } from "@/components/NotebookHome";
 
 export default function Home() {
-  return <DaftarApp />;
+  return <NotebookHome />;
 }

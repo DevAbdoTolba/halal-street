@@ -58,6 +58,7 @@ export function MarketDesk({
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
   const [monthly, setMonthly] = useState<Array<{ time: string; close: number }>>([]);
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const [pro, setPro] = useState(false);
   const [indicators, setIndicators] = useState({ ma20: true, ma50: true, rsi: true, volume: true });
@@ -95,7 +96,7 @@ export function MarketDesk({
       setQuotes(data.quotes ?? []);
       setGold(data.gold ?? null);
     }
-    void loadBoard();
+    void loadBoard().catch(() => { /* Other tools still use the local market snapshot. */ });
     return () => {
       cancelled = true;
     };
@@ -105,6 +106,8 @@ export function MarketDesk({
     let cancelled = false;
     async function loadSeries() {
       setLoading(true);
+      setBars([]);
+      setMonthly([]);
       setError("");
       try {
         const response = await fetch(`/api/ohlc?symbol=${encodeURIComponent(symbol)}`);
@@ -116,8 +119,8 @@ export function MarketDesk({
         setNote(data.note ?? "");
         setFetchedAt(data.fetchedAt ?? null);
         setMonthly(data.monthly ?? []);
-      } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "تعذر جلب الرسم");
+      } catch {
+        if (!cancelled) setError("مش قادرين نحمّل الرسم من مصدر الأسعار دلوقتي.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -126,7 +129,7 @@ export function MarketDesk({
     return () => {
       cancelled = true;
     };
-  }, [symbol]);
+  }, [symbol, retry]);
 
   useEffect(() => {
     if (view !== "news") return;
@@ -288,7 +291,9 @@ export function MarketDesk({
             {lastPrice == null ? "" : ` · آخر سعر ظاهر ${formatNumber(lastPrice)}`}
           </p>
           {loading && <p className="muted">جاري تحميل السلسلة الموثقة...</p>}
-          {error && <p className="error">{error}</p>}
+          {error && <p role="status" className="error">
+            {error} <button type="button" className="quiet" onClick={() => setRetry(value => value + 1)}>حاول تاني</button>
+          </p>}
           {!loading && !error && (
             <MarketChart
               symbol={symbol}

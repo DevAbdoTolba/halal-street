@@ -20,7 +20,7 @@ Set both variables to the same comma-separated list. Unset means `builtin` only.
 
 لا يُحمَّل أي مزوّد قبل قبول إقرار الدخول. Do Not Track وGlobal Privacy Control محترمان افتراضياً. الزيارات المحلية وpreview متوقفة افتراضياً. فشل سكربت أو مانع إعلانات لا يكسر الصفحة: `track()` يضع الحدث في طابور قصير ثم يسقطه. إذا تعذرت قاعدة البيانات يتجاهل الجامع الطلب بهدوء.
 
-No provider loads before the disclaimer is accepted. DNT/GPC are respected by default. Bots and owner visits are skipped. Localhost, `next dev`, and preview deployments are skipped by default. A blocked script does not break the page: `track()` queues briefly, then drops the event. If the database is down, ingest is skipped and pages keep working.
+The notebook never sends balances, goals or personal notes to analytics. Clarity session replay is limited to the financial tools page. No provider loads before the disclaimer is accepted. DNT/GPC are respected by default. Bots and owner visits are skipped. Localhost, `next dev`, and preview deployments are skipped by default. A blocked script does not break the page: `track()` queues briefly, then drops the event. If the database is down, ingest is skipped and pages keep working.
 
 ## المتغيرات / Environment
 

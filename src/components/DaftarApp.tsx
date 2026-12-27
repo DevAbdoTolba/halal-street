@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { createPortal } from "react-dom";
 import { HistoryChart } from "@/components/HistoryChart";
 import { Finance } from "@/components/FinanceFlow";
 import { Glossary } from "@/components/Glossary";
 import { LegalGate } from "@/components/LegalGate";
 import { Library } from "@/components/Library";
 import { MarketDesk } from "@/components/MarketDesk";
-import { NotebookHome } from "@/components/NotebookHome";
 import { PaperTrade } from "@/components/PaperTrade";
 import { PathFlow } from "@/components/PathFlow";
 import { Purify, Retire } from "@/components/PlanFlows";
@@ -45,27 +43,10 @@ import { readLegalPledge, type LegalPledge } from "@/lib/legal-pledge";
 import { track, trackPageview } from "@/lib/analytics-client";
 import { migrateLegacyStorage } from "@/lib/storage-migrate";
 
-type Tab = "home" | "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
+type Tab = "paper" | "gold" | "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
 type StockView = "table" | "sectors" | "history";
 type SortKey = "name" | "status" | "price" | "yield" | "pe" | "debt";
 type SortDir = "asc" | "desc";
-
-const PRIMARY: Array<{ id: "home" | "screener" | "portfolio"; label: string }> = [
-  { id: "home", label: "الدفتر" },
-  { id: "screener", label: "الأسهم" },
-  { id: "portfolio", label: "المحفظة" },
-];
-
-const TOOLS: Array<{ id: Exclude<Tab, "home" | "screener" | "portfolio">; label: string }> = [
-  { id: "path", label: "تقسيم الدخل" },
-  { id: "market", label: "السوق والرسوم" },
-  { id: "zakat", label: "الزكاة" },
-  { id: "purify", label: "التطهير" },
-  { id: "retire", label: "التقاعد الحلال" },
-  { id: "finance", label: "حاسبة التمويل" },
-  { id: "glossary", label: "القاموس" },
-  { id: "library", label: "المكتبة ووصية المدير المالي" },
-];
 
 const emptyPortfolio: PortfolioPayload = {
   watchlist: [],
@@ -87,11 +68,9 @@ function StatusMark({ status }: { status: ShariahStatus }) {
   );
 }
 
-export function DaftarApp() {
-  const [tab, setTab] = useState<Tab>("home");
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const [portfolioMode, setPortfolioMode] = useState<"real" | "paper">("real");
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+export function DaftarApp({ tool }: { tool: Tab }) {
+  const tab = tool === "paper" ? "portfolio" : tool === "gold" ? "market" : tool;
+  const portfolioMode = tool === "paper" ? "paper" : "real";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [metadata, setMetadata] = useState<StocksFile["metadata"] | null>(null);
@@ -128,60 +107,13 @@ export function DaftarApp() {
   const [purifyTicker, setPurifyTicker] = useState("");
   const [marketSymbol, setMarketSymbol] = useState("COMI");
   const [stockView, setStockView] = useState<StockView>("table");
-  const toolsButtonRef = useRef<HTMLButtonElement>(null);
-  const [toolsPos, setToolsPos] = useState<{ top: number; left: number; width: number } | null>(null);
-
-  useEffect(() => {
-    if (!toolsOpen) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setToolsOpen(false);
-    }
-    function onPointer(event: MouseEvent) {
-      const target = event.target as HTMLElement | null;
-      if (!target?.closest(".tools-menu") && !target?.closest(".tools-pop")) setToolsOpen(false);
-    }
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("mousedown", onPointer);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("mousedown", onPointer);
-    };
-  }, [toolsOpen]);
-
-  useLayoutEffect(() => {
-    if (!toolsOpen) {
-      setToolsPos(null);
-      return;
-    }
-    function placeToolsMenu() {
-      const button = toolsButtonRef.current;
-      if (!button) return;
-      const rect = button.getBoundingClientRect();
-      const width = Math.min(280, window.innerWidth - 20);
-      const left = Math.min(Math.max(10, rect.right - width), window.innerWidth - width - 10);
-      setToolsPos({ top: rect.bottom + 8, left, width });
-    }
-    placeToolsMenu();
-    window.addEventListener("resize", placeToolsMenu);
-    window.addEventListener("scroll", placeToolsMenu, true);
-    return () => {
-      window.removeEventListener("resize", placeToolsMenu);
-      window.removeEventListener("scroll", placeToolsMenu, true);
-    };
-  }, [toolsOpen]);
-
   function openTab(next: Tab) {
-    setTab(next);
-    setToolsOpen(false);
-    trackPageview(next === "home" ? "/" : `/${next}`);
+    window.location.hash = next;
   }
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("egx-theme");
-    const next = saved === "dark" ? "dark" : "light";
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-  }, []);
+    if (pledge) trackPageview("/" + tool);
+  }, [tool, pledge]);
 
   useEffect(() => {
     migrateLegacyStorage();
@@ -190,6 +122,7 @@ export function DaftarApp() {
   }, []);
 
   useEffect(() => {
+    if (!pledge) return;
     let cancelled = false;
     async function load() {
       try {
@@ -234,7 +167,7 @@ export function DaftarApp() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [pledge]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -274,13 +207,6 @@ export function DaftarApp() {
     } finally {
       setRefreshing(false);
     }
-  }
-
-  function toggleTheme() {
-    const next = theme === "light" ? "dark" : "light";
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-    window.localStorage.setItem("egx-theme", next);
   }
 
   async function refreshPortfolio(response: Response) {
@@ -374,7 +300,7 @@ export function DaftarApp() {
 
   if (!pledge) {
     return (
-      <div className="app">
+      <div className="financial-tool">
         <LegalGate
           mode="sign"
           pledge={null}
@@ -383,7 +309,7 @@ export function DaftarApp() {
             window.dispatchEvent(new Event("daftar-legal-signed"));
             track("disclaimer_accepted");
           }}
-          onClose={() => undefined}
+          onClose={() => { window.location.hash = "all"; }}
         />
       </div>
     );
@@ -391,7 +317,7 @@ export function DaftarApp() {
 
   if (loading) {
     return (
-      <div className="app">
+      <div className="financial-tool">
         <div className="main muted">جاري تحميل البيانات الموثقة...</div>
       </div>
     );
@@ -399,75 +325,16 @@ export function DaftarApp() {
 
   if (error || !metadata || !history) {
     return (
-      <div className="app">
-        <div className="main error">{error || "البيانات غير متاحة"}</div>
+      <div className="financial-tool">
+        <div className="main error">{error || "البيانات غير متاحة"} <button className="quiet" onClick={() => location.reload()}>حاول تاني</button></div>
       </div>
     );
   }
 
   return (
-    <div className="app">
-      <header className="topnav">
-        <button className="brand" type="button" onClick={() => openTab("home")}>
-          <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32">
-              <rect x="7" y="4" width="18" height="24" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
-              <path d="M11 12h10M11 17h10M11 22h6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </span>
-          <span>
-            دفتر
-            <small>Daftar</small>
-          </span>
-        </button>
-        <nav className="nav-tabs">
-          {PRIMARY.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-tab ${tab === item.id || (item.id === "portfolio" && tab === "portfolio") ? "active" : ""}`}
-              onClick={() => {
-                if (item.id === "portfolio") setPortfolioMode("real");
-                openTab(item.id);
-              }}
-              type="button"
-            >
-              {item.label}
-            </button>
-          ))}
-          <div className="tools-menu">
-            <button
-              ref={toolsButtonRef}
-              className={`nav-tab ${TOOLS.some((item) => item.id === tab) ? "active" : ""}`}
-              type="button"
-              aria-expanded={toolsOpen}
-              aria-haspopup="menu"
-              onClick={() => setToolsOpen((open) => !open)}
-            >
-              الأدوات ▾
-            </button>
-            {toolsOpen && toolsPos && createPortal(
-              <div
-                className="tools-pop"
-                role="menu"
-                style={{ top: toolsPos.top, left: toolsPos.left, width: toolsPos.width }}
-              >
-                {TOOLS.map((item) => (
-                  <button
-                    key={item.id}
-                    className={tab === item.id ? "on" : ""}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => openTab(item.id)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>,
-              document.body,
-            )}
-          </div>
-        </nav>
-        <div className="nav-utils">
+    <div className="financial-tool">
+      <main className="main">
+        <div className="tool-info">
           <span className="stamp">{lastUpdatedLabel}</span>
           {canRefresh && (
             <button className="quiet" onClick={() => void refreshPricesNow()} type="button" disabled={refreshing}>
@@ -479,54 +346,15 @@ export function DaftarApp() {
               الإحصائيات
             </Link>
           )}
-          <button className="quiet" onClick={toggleTheme} type="button">
-            {theme === "light" ? "داكن" : "فاتح"}
-          </button>
         </div>
-      </header>
-
-      <main className="main">
         {refreshNote && <p className="hint">{refreshNote}</p>}
-
-        {tab === "home" && (
-          <NotebookHome
-            stocks={stocks}
-            portfolio={portfolio}
-            gold21={metadata.gold_21k_egp_per_gram}
-            onSplit={() => openTab("path")}
-            onPortfolio={() => {
-              setPortfolioMode("real");
-              openTab("portfolio");
-            }}
-            onStocks={() => openTab("screener")}
-            onZakat={() => openTab("zakat")}
-            onPurify={() => openTab("purify")}
-            onCharts={() => {
-              setMarketSymbol("COMI");
-              openTab("market");
-            }}
-            onGold={() => {
-              setMarketSymbol("XAUUSD");
-              openTab("market");
-            }}
-            onPaper={() => {
-              setPortfolioMode("paper");
-              openTab("portfolio");
-            }}
-            onLibrary={() => openTab("library")}
-            onGlossary={() => openTab("glossary")}
-          />
-        )}
 
         {tab === "path" && (
           <PathFlow
             onZakat={() => openTab("zakat")}
             onScreener={() => openTab("screener")}
-            onPaper={() => {
-              setPortfolioMode("paper");
-              openTab("portfolio");
-            }}
-            onTools={() => setToolsOpen(true)}
+            onPaper={() => openTab("paper")}
+            onTools={() => { window.location.hash = "all"; }}
           />
         )}
         {tab === "glossary" && <Glossary />}
@@ -619,7 +447,8 @@ export function DaftarApp() {
         {tab === "market" && (
           <MarketDesk
             stocks={stocks}
-            initialSymbol={marketSymbol}
+            key={tool}
+            initialSymbol={tool === "gold" ? "XAUUSD" : marketSymbol}
             goldLocal={{
               gold_24k_egp_per_gram: metadata.gold_24k_egp_per_gram,
               gold_21k_egp_per_gram: metadata.gold_21k_egp_per_gram,

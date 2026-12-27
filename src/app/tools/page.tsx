@@ -1,0 +1,69 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  ArrowRight, BookOpenText, Calculator, ChartCandlestick, ChevronLeft, Coins, GraduationCap,
+  HandCoins, Library, PieChart, Scale, Search, Sprout, Wallet,
+} from "lucide-react";
+import { NotebookHeader } from "@/components/NotebookHeader";
+
+const FinancialTools = dynamic(() => import("@/components/DaftarApp").then(m => m.DaftarApp), {
+  loading: () => <p role="status" className="book-width">بنفتح الأداة…</p>,
+});
+
+const groups = [
+  { title: "خطّط لفلوسك", items: [
+    ["path", "تقسيم الدخل", PieChart],
+    ["finance", "حاسبة التمويل", Calculator],
+    ["retire", "التقاعد الحلال", Sprout],
+  ] },
+  { title: "اتعلّم", items: [
+    ["library", "المكتبة ووصية المدير المالي", Library],
+    ["glossary", "القاموس المالي", BookOpenText],
+    ["paper", "تداول تدريبي", GraduationCap],
+  ] },
+  { title: "تابع استثماراتك", items: [
+    ["portfolio", "المحفظة", Wallet],
+    ["screener", "فحص الأسهم", Search],
+    ["market", "السوق والرسوم", ChartCandlestick],
+    ["gold", "الذهب", Coins],
+  ] },
+  { title: "الزكاة والتطهير", items: [
+    ["zakat", "حاسبة الزكاة", HandCoins],
+    ["purify", "تطهير الأرباح", Scale],
+  ] },
+] as const;
+const tools = groups.flatMap(group => [...group.items]);
+
+export default function ToolsPage() {
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const navigate = () => {
+      setHash(location.hash.slice(1));
+      window.scrollTo(0, 0);
+    };
+    navigate();
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  const tool = tools.find(([id]) => id === hash);
+  return <div className="notebook-app">
+    <NotebookHeader section="tools" />
+    {tool ? <>
+      <div className="tool-back book-width"><a className="book-link" href="#all"><ArrowRight />كل الأدوات</a></div>
+      <FinancialTools tool={tool[0]} />
+    </> : <main className="journal book-width">
+      <h1>الأدوات</h1>
+      <p className="lesson">قبل ما تستثمر، احسب مصاريفك الأساسية وشوف المبلغ اللي محتاج تسيبه للطوارئ. تقدر تبدأ من «تقسيم الدخل».</p>
+      <div className="tool-index">
+        {groups.map(group => <section key={group.title}>
+          <h2>{group.title}</h2>
+          {group.items.map(([id, label, Icon]) => <a key={id} href={`#${id}`}>
+            <Icon />{label}<ChevronLeft />
+          </a>)}
+        </section>)}
+      </div>
+    </main>}
+  </div>;
+}
