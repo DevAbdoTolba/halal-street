@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { aggregateBars, rangeStart, rsi, sma, type OhlcBar } from "@/lib/chart-math";
+import { migrateLegacyStorage } from "@/lib/storage-migrate";
 
 type Timeframe = "D" | "W" | "M";
 type RangeKey = "1M" | "3M" | "6M" | "YTD" | "1Y" | "5Y" | "All";
@@ -16,10 +17,11 @@ const RANGES: RangeKey[] = ["1M", "3M", "6M", "YTD", "1Y", "5Y", "All"];
 const FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 
 function drawingKey(symbol: string) {
-  return `halal-street-drawings:${symbol}`;
+  return `daftar-drawings:${symbol}`;
 }
 
 function readDrawings(symbol: string): Drawing[] {
+  migrateLegacyStorage();
   try {
     const raw = window.localStorage.getItem(drawingKey(symbol));
     return raw ? (JSON.parse(raw) as Drawing[]) : [];

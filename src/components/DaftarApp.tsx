@@ -41,6 +41,7 @@ import type {
   StocksFile,
 } from "@/lib/types";
 import { readLegalPledge, type LegalPledge } from "@/lib/legal-pledge";
+import { migrateLegacyStorage } from "@/lib/storage-migrate";
 
 type Tab = "home" | "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
 type StockView = "table" | "sectors" | "history";
@@ -84,7 +85,7 @@ function StatusMark({ status }: { status: ShariahStatus }) {
   );
 }
 
-export function HalalApp() {
+export function DaftarApp() {
   const [tab, setTab] = useState<Tab>("home");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [portfolioMode, setPortfolioMode] = useState<"real" | "paper">("real");
@@ -178,6 +179,7 @@ export function HalalApp() {
   }, []);
 
   useEffect(() => {
+    migrateLegacyStorage();
     setPledge(readLegalPledge());
     setPledgeReady(true);
   }, []);
