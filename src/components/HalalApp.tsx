@@ -8,6 +8,7 @@ import { Glossary } from "@/components/Glossary";
 import { LegalGate } from "@/components/LegalGate";
 import { Library } from "@/components/Library";
 import { MarketDesk } from "@/components/MarketDesk";
+import { NotebookHome } from "@/components/NotebookHome";
 import { PaperTrade } from "@/components/PaperTrade";
 import { PathFlow } from "@/components/PathFlow";
 import { Purify, Retire } from "@/components/PlanFlows";
@@ -41,24 +42,25 @@ import type {
 } from "@/lib/types";
 import { readLegalPledge, type LegalPledge } from "@/lib/legal-pledge";
 
-type Tab = "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
+type Tab = "home" | "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
 type StockView = "table" | "sectors" | "history";
 type SortKey = "name" | "status" | "price" | "yield" | "pe" | "debt";
 type SortDir = "asc" | "desc";
 
-const PRIMARY: Array<{ id: "path" | "screener" | "glossary"; label: string }> = [
-  { id: "path", label: "المسار" },
+const PRIMARY: Array<{ id: "home" | "screener" | "portfolio"; label: string }> = [
+  { id: "home", label: "الدفتر" },
   { id: "screener", label: "الأسهم" },
-  { id: "glossary", label: "القاموس" },
+  { id: "portfolio", label: "المحفظة" },
 ];
 
-const TOOLS: Array<{ id: Exclude<Tab, "path" | "screener" | "glossary">; label: string }> = [
+const TOOLS: Array<{ id: Exclude<Tab, "home" | "screener" | "portfolio">; label: string }> = [
+  { id: "path", label: "تقسيم الدخل" },
   { id: "market", label: "السوق والرسوم" },
-  { id: "retire", label: "التقاعد الحلال" },
-  { id: "purify", label: "التطهير" },
   { id: "zakat", label: "الزكاة" },
+  { id: "purify", label: "التطهير" },
+  { id: "retire", label: "التقاعد الحلال" },
   { id: "finance", label: "حاسبة التمويل" },
-  { id: "portfolio", label: "محفظتي والتداول التدريبي" },
+  { id: "glossary", label: "القاموس" },
   { id: "library", label: "المكتبة ووصية المدير المالي" },
 ];
 
@@ -83,7 +85,7 @@ function StatusMark({ status }: { status: ShariahStatus }) {
 }
 
 export function HalalApp() {
-  const [tab, setTab] = useState<Tab>("path");
+  const [tab, setTab] = useState<Tab>("home");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [portfolioMode, setPortfolioMode] = useState<"real" | "paper">("real");
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -393,16 +395,27 @@ export function HalalApp() {
   return (
     <div className="app">
       <header className="topnav">
-        <div className="brand">
-          حلال ستريت
-          <small>Halal Street</small>
-        </div>
+        <button className="brand" type="button" onClick={() => openTab("home")}>
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <rect x="7" y="4" width="18" height="24" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M11 12h10M11 17h10M11 22h6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </span>
+          <span>
+            دفتر
+            <small>Daftar</small>
+          </span>
+        </button>
         <nav className="nav-tabs">
           {PRIMARY.map((item) => (
             <button
               key={item.id}
-              className={`nav-tab ${tab === item.id ? "active" : ""}`}
-              onClick={() => openTab(item.id)}
+              className={`nav-tab ${tab === item.id || (item.id === "portfolio" && tab === "portfolio") ? "active" : ""}`}
+              onClick={() => {
+                if (item.id === "portfolio") setPortfolioMode("real");
+                openTab(item.id);
+              }}
               type="button"
             >
               {item.label}
@@ -431,10 +444,7 @@ export function HalalApp() {
                     className={tab === item.id ? "on" : ""}
                     type="button"
                     role="menuitem"
-                    onClick={() => {
-                      if (item.id === "portfolio") setPortfolioMode("real");
-                      openTab(item.id);
-                    }}
+                    onClick={() => openTab(item.id)}
                   >
                     {item.label}
                   </button>
@@ -459,6 +469,36 @@ export function HalalApp() {
 
       <main className="main">
         {refreshNote && <p className="hint">{refreshNote}</p>}
+
+        {tab === "home" && (
+          <NotebookHome
+            stocks={stocks}
+            portfolio={portfolio}
+            gold21={metadata.gold_21k_egp_per_gram}
+            onSplit={() => openTab("path")}
+            onPortfolio={() => {
+              setPortfolioMode("real");
+              openTab("portfolio");
+            }}
+            onStocks={() => openTab("screener")}
+            onZakat={() => openTab("zakat")}
+            onPurify={() => openTab("purify")}
+            onCharts={() => {
+              setMarketSymbol("COMI");
+              openTab("market");
+            }}
+            onGold={() => {
+              setMarketSymbol("XAUUSD");
+              openTab("market");
+            }}
+            onPaper={() => {
+              setPortfolioMode("paper");
+              openTab("portfolio");
+            }}
+            onLibrary={() => openTab("library")}
+            onGlossary={() => openTab("glossary")}
+          />
+        )}
 
         {tab === "path" && (
           <PathFlow
@@ -653,8 +693,8 @@ export function HalalApp() {
       )}
 
       <footer className="footer">
-        حلال ستريت · بيانات إقفال 24 ديسمبر 2026 من مصادر سوق عامة، مع تحديث أسعار Yahoo Finance بتأخر يقارب 15 دقيقة.
-        التحديث التلقائي يوم الأحد–الخميس عند 10:05 و14:35 بتوقيت القاهرة. للاستخدام التعليمي والفحص الشخصي، وليست توصية وساطة.
+        دفتر · بيانات إقفال 24 ديسمبر 2026 من مصادر سوق عامة، مع تحديث أسعار Yahoo Finance بتأخر يقارب 15 دقيقة.
+        التحديث التلقائي يوم الأحد–الخميس عند 10:05 و14:35 بتوقيت القاهرة. للاستخدام الشخصي والفحص، وليست توصية وساطة.
         القيم غير المتوفرة تظهر «غير متاح».
         {viewerName ? ` المستخدم: ${viewerName}.` : ""}
         {" "}

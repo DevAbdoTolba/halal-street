@@ -64,7 +64,7 @@ export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
     >
       <section className="legal-card" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <p className="eyebrow">إقرار وإخلاء مسؤولية قانوني</p>
-        <h1 id={titleId}>قبل الدخول إلى حلال ستريت</h1>
+        <h1 id={titleId}>قبل الدخول إلى دفتر</h1>
 
         <form onSubmit={submit}>
           <p className="pledge-line">
@@ -83,7 +83,7 @@ export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
                 aria-label="الاسم الكامل"
               />
             )}
-            <span>بكامل إرادتي وأهليتي، قبل استخدام منصة «حلال ستريت»، بما يلي:</span>
+            <span>بكامل إرادتي وأهليتي، قبل استخدام منصة «دفتر»، بما يلي:</span>
           </p>
 
           <ul className="legal-clauses">
@@ -113,12 +113,12 @@ export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
                 <span> · {formatPledgeDate(pledge.signedAt)}</span>
               </p>
               <button className="primary legal-confirm" type="button" onClick={dismiss}>
-                العودة إلى حلال ستريت
+                العودة إلى دفتر
               </button>
             </div>
           ) : (
             <button className="primary legal-confirm" type="submit" disabled={!valid}>
-              أُقرّ وأوافق — دخول إلى حلال ستريت
+              أُقرّ وأوافق — دخول إلى دفتر
             </button>
           )}
         </form>

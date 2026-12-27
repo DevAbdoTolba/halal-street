@@ -51,7 +51,7 @@ export function Glossary() {
     <section className="glossary">
       <div className="page-head">
         <div>
-          <p className="eyebrow">حلال ستريت</p>
+          <p className="eyebrow">دفتر</p>
           <h1>القاموس المالي</h1>
         </div>
       </div>

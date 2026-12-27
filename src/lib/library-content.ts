@@ -11,7 +11,7 @@ export const ARTICLES: LibraryItem[] = [
     id: "article-egx-returns",
     title: "عشر سنين في البورصة: إيه اللي الأرقام بتقوله فعلًا؟",
     kind: "article",
-    blurb: "قراءة حلال ستريت لسلسلة موثقة: أفق الاحتفاظ، والشراء الدوري، وحدود توقيت السوق.",
+    blurb: "قراءة دفتر لسلسلة موثقة: أفق الاحتفاظ، والشراء الدوري، وحدود توقيت السوق.",
     sections: [
       {
         heading: "العائد الماضي ليس وعدًا",
@@ -140,7 +140,7 @@ export const ARTICLES: LibraryItem[] = [
 export const GUIDES: LibraryItem[] = [
   {
     id: "guide-psychology-money",
-    title: "دفتر حلال ستريت: سيكولوجية المال",
+    title: "دفتر: سيكولوجية المال",
     kind: "guide",
     blurb: "دليل عربي أصلي للفصول، للقراءة مع النسخة النظامية من الكتاب. ليس بديلًا عن شراء الكتاب.",
     sections: [
@@ -169,7 +169,7 @@ export const GUIDES: LibraryItem[] = [
   },
   {
     id: "guide-simple-path",
-    title: "دفتر حلال ستريت: الطريق البسيط، بنسخة مصرية",
+    title: "دفتر: الطريق البسيط، بنسخة مصرية",
     kind: "guide",
     blurb: "خلاصة أصلية مع تكييف للمستثمر في مصر: البساطة، والادخار، والفحص الشرعي بدل نسخ سوق أمريكية كما هي.",
     sections: [
@@ -183,7 +183,7 @@ export const GUIDES: LibraryItem[] = [
   },
   {
     id: "guide-rich-dad",
-    title: "دفتر حلال ستريت: أصل يضيف والتزام يسحب",
+    title: "دفتر: أصل يضيف والتزام يسحب",
     kind: "guide",
     blurb: "نقاط عملية أصلية، مع فصل واضح بين الأصل المنتج والدين الربوي.",
     sections: [
@@ -196,7 +196,7 @@ export const GUIDES: LibraryItem[] = [
   },
   {
     id: "summary-aaoifi",
-    title: "ورقة حلال ستريت: معيار 21 ومعيار 57",
+    title: "ورقة دفتر: معيار 21 ومعيار 57",
     kind: "summary",
     blurb: "ملخص تعليمي للمعيار 21 والمعيار 57، مع رابط الموقع الرسمي. النص الكامل لدى AAOIFI.",
     sections: [

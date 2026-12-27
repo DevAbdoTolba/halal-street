@@ -289,7 +289,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     en: "Monthly Surplus",
     category: "money",
     verdict: "أساسي",
-    explain: "الدخل ناقص المصروف الأساسي. المسار كله بيتقسم من الفائض ده.",
+    explain: "الدخل ناقص المصروف الأساسي. التقسيم كله بيبدأ من الفائض ده.",
     example: "دخل 15,000 ومصروف 9,000 يعني فائض 6,000 جنيه.",
   },
   {

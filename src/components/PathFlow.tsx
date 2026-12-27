@@ -106,11 +106,11 @@ export function PathFlow({
     <section className="path">
       <div className="page-head path-head">
         <div>
-          <p className="eyebrow">حلال ستريت</p>
-          <h1>المسار</h1>
+          <p className="eyebrow">دفتر</p>
+          <h1>تقسيم الدخل</h1>
         </div>
       </div>
-      <p className="lede">حرّك رقمين. الباقي يتقسم لوحده على أربع مراحل.</p>
+      <p className="lede">اكتب رقمين. الفائض يتقسم لوحده.</p>
 
       <div className="path-controls">
         <label>

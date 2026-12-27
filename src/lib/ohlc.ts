@@ -52,6 +52,35 @@ const INDEXES: Array<{ symbol: string; yahoo: string; label: string }> = [
 
 const GOLD_HISTORY_START = "2024-06-01";
 
+const marketGate = globalThis as unknown as {
+  ohlcRefreshTimes?: number[];
+  ohlcInflight?: Map<string, Promise<unknown>>;
+  goldMonthlyCache?: { at: number; rows: Array<{ time: string; close: number }> };
+};
+
+function claimUpstreamRefresh(): boolean {
+  const now = Date.now();
+  const recent = (marketGate.ohlcRefreshTimes ?? []).filter((stamp) => now - stamp < 60_000);
+  if (recent.length >= 8) {
+    marketGate.ohlcRefreshTimes = recent;
+    return false;
+  }
+  recent.push(now);
+  marketGate.ohlcRefreshTimes = recent;
+  return true;
+}
+
+async function once<T>(key: string, work: () => Promise<T>): Promise<T> {
+  marketGate.ohlcInflight ??= new Map();
+  const existing = marketGate.ohlcInflight.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+  const pending = work().finally(() => {
+    marketGate.ohlcInflight?.delete(key);
+  });
+  marketGate.ohlcInflight.set(key, pending);
+  return pending;
+}
+
 function dayFromUnix(ts: number): string {
   return new Date(ts * 1000).toISOString().slice(0, 10);
 }
@@ -196,8 +225,23 @@ export async function getStockSeries(yahooSymbol: string): Promise<SeriesPayload
       delayed: true,
     };
   }
+  if (!claimUpstreamRefresh()) {
+    if (cached.length > 0) {
+      return {
+        symbol: yahooSymbol,
+        bars: cached,
+        monthly: [],
+        style: "candle",
+        source: "Yahoo Finance",
+        fetchedAt,
+        note: "المعروض من آخر حفظ. التحديث الخارجي مؤجل الآن.",
+        delayed: true,
+      };
+    }
+    throw new Error("تعذر جلب الشموع الآن");
+  }
   try {
-    const bars = await fetchYahooDaily(yahooSymbol);
+    const bars = await once(`stock:${yahooSymbol}`, () => fetchYahooDaily(yahooSymbol));
     if (bars.length > 1) await saveBars(yahooSymbol, bars, "Yahoo Finance");
     const stored = bars.length > 1 ? bars : await readBars(yahooSymbol);
     return {
@@ -247,6 +291,10 @@ async function fetchGoldDay(date: string): Promise<number | null> {
 }
 
 async function fetchWorldBankMonthly(): Promise<Array<{ time: string; close: number }>> {
+  if (marketGate.goldMonthlyCache && Date.now() - marketGate.goldMonthlyCache.at < 12 * 60 * 60 * 1000) {
+    return marketGate.goldMonthlyCache.rows;
+  }
+  if (!claimUpstreamRefresh()) return marketGate.goldMonthlyCache?.rows ?? [];
   const response = await fetch("https://raw.githubusercontent.com/datasets/gold-prices/master/data/monthly.csv", {
     cache: "no-store",
     signal: AbortSignal.timeout(15000),
@@ -260,6 +308,7 @@ async function fetchWorldBankMonthly(): Promise<Array<{ time: string; close: num
     if (!month || !/^\d{4}-\d{2}$/.test(month) || !finite(price) || price <= 0) continue;
     rows.push({ time: `${month}-01`, close: price });
   }
+  marketGate.goldMonthlyCache = { at: Date.now(), rows };
   return rows;
 }
 
@@ -315,10 +364,12 @@ export async function getGoldSeries(): Promise<SeriesPayload> {
   const fetchedAt = await lastFetch("XAUUSD");
   const ageMs = fetchedAt ? Date.now() - Date.parse(fetchedAt) : Number.POSITIVE_INFINITY;
   if (bars.length < 30 || ageMs > 12 * 60 * 60 * 1000) {
-    try {
-      bars = await refreshGoldHistory();
-    } catch {
-      // Keep whatever daily points were already saved.
+    if (claimUpstreamRefresh()) {
+      try {
+        bars = await once("gold-history", () => refreshGoldHistory(bars.length >= 30));
+      } catch {
+        // Keep whatever daily points were already saved.
+      }
     }
   }
   let monthly: Array<{ time: string; close: number }> = [];
@@ -397,10 +448,14 @@ export async function getIndexSeries(symbol: string): Promise<SeriesPayload> {
       delayed: true,
     };
   }
-  try {
-    await fetchIndexQuote(item);
-  } catch {
-    // Fall back to stored snapshots.
+  const cachedAt = await lastFetch(symbol);
+  const cacheAge = cachedAt ? Date.now() - Date.parse(cachedAt) : Number.POSITIVE_INFINITY;
+  if (cacheAge > 6 * 60 * 60 * 1000 && claimUpstreamRefresh()) {
+    try {
+      await once(`index:${symbol}`, () => fetchIndexQuote(item));
+    } catch {
+      // Fall back to stored snapshots.
+    }
   }
   const bars = await readBars(symbol);
   return {
@@ -448,15 +503,53 @@ export async function refreshMarketCache(): Promise<void> {
 export async function getMarketBoard(): Promise<{ quotes: MarketQuote[]; gold: MarketQuote | null }> {
   await ensureReady();
   const quotes: MarketQuote[] = [];
+  let missing = false;
   for (const item of INDEXES) {
     const cached = await readQuote(item.symbol);
-    if (cached) {
-      quotes.push(cached);
-      continue;
+    if (cached) quotes.push(cached);
+    else missing = true;
+  }
+  let gold = await readQuote("XAUUSD");
+  if (!gold) missing = true;
+  if (missing && claimUpstreamRefresh()) {
+    await once("market-board", async () => {
+      for (const item of INDEXES) {
+        if (await readQuote(item.symbol)) continue;
+        try {
+          await fetchIndexQuote(item);
+        } catch {
+          // Leave the quote empty when the source fails.
+        }
+      }
+      if (!(await readQuote("XAUUSD"))) {
+        try {
+          await fetchGoldSpot();
+        } catch {
+          // Spot gold stays unavailable until a later refresh.
+        }
+      }
+    });
+    quotes.length = 0;
+    for (const item of INDEXES) {
+      const cached = await readQuote(item.symbol);
+      quotes.push(
+        cached ?? {
+          symbol: item.symbol,
+          label: item.label,
+          price: null,
+          changePct: null,
+          currency: "EGP",
+          asOf: null,
+          source: "unavailable",
+          note: "تعذر جلب هذا المؤشر الآن.",
+          historyAvailable: false,
+        },
+      );
     }
-    try {
-      quotes.push(await fetchIndexQuote(item));
-    } catch {
+    gold = await readQuote("XAUUSD");
+  } else if (missing) {
+    for (const item of INDEXES) {
+      if (quotes.some((quote) => quote.symbol === item.symbol)) continue;
       quotes.push({
         symbol: item.symbol,
         label: item.label,
@@ -468,14 +561,6 @@ export async function getMarketBoard(): Promise<{ quotes: MarketQuote[]; gold: M
         note: "تعذر جلب هذا المؤشر الآن.",
         historyAvailable: false,
       });
-    }
-  }
-  let gold = await readQuote("XAUUSD");
-  if (!gold) {
-    try {
-      gold = await fetchGoldSpot();
-    } catch {
-      gold = null;
     }
   }
   return { quotes, gold };
