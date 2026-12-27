@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "دفتر",
     short_name: "دفتر",
-    description: "دفتر فلوس شخصي: تقسيم الدخل، المحفظة، فحص الأسهم، الزكاة، والتطهير.",
+    description: "الدفتر: دفتر فلوس شخصي. تقسيم الدخل، المحفظة، فحص الأسهم، الزكاة، والتطهير.",
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",

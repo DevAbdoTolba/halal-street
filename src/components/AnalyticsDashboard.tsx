@@ -150,7 +150,7 @@ export function AnalyticsDashboard() {
       if (!status.owner) {
         setData(null);
         setLogin(Boolean(status.login));
-        setError("هذه الصفحة لصاحب الموقع فقط.");
+        setError("هذه الصفحة لصاحب الدفتر فقط.");
         return;
       }
       const res = await fetch(`/api/analytics/dashboard?${query}`);
@@ -159,7 +159,7 @@ export function AnalyticsDashboard() {
       if (!res.ok) {
         setData(null);
         setLogin(Boolean(body.login));
-        setError(body.error || "لوحة الإحصائيات لصاحب الموقع فقط.");
+        setError(body.error || "لوحة الإحصائيات لصاحب الدفتر فقط.");
         return;
       }
       setError("");
@@ -210,7 +210,7 @@ export function AnalyticsDashboard() {
         </header>
         <section className="analytics-card analytics-settings">
           <p className="error">{error}</p>
-          <p className="hint">هذه اللوحة تظهر لصاحب الموقع فقط، بنفس تحقق تحديث الأسعار.</p>
+          <p className="hint">هذه اللوحة تظهر لصاحب الدفتر فقط، بنفس تحقق تحديث الأسعار.</p>
           {login && (
             <form
               onSubmit={(event) => {
@@ -235,7 +235,7 @@ export function AnalyticsDashboard() {
               {loginError ? <p className="error">{loginError}</p> : null}
             </form>
           )}
-          <Link href="/">العودة إلى دفتر</Link>
+          <Link href="/">العودة إلى الدفتر</Link>
         </section>
       </main>
     );
@@ -275,7 +275,7 @@ export function AnalyticsDashboard() {
           >
             خروج
           </button>
-          <Link href="/">العودة</Link>
+          <Link href="/">العودة إلى الدفتر</Link>
         </div>
       </header>
 
@@ -472,7 +472,7 @@ export function AnalyticsDashboard() {
         </label>
         <label>
           <input type="checkbox" checked={skipOwner} onChange={(event) => setSkipOwner(event.target.checked)} />
-          تجاهل زيارات صاحب الموقع
+          تجاهل زيارات صاحب الدفتر
         </label>
         <button className="primary" type="button" onClick={() => void saveSettings()}>
           حفظ

@@ -424,7 +424,7 @@ async function fetchIndexQuote(item: { symbol: string; yahoo: string; label: str
     source: "Yahoo Finance",
     note:
       stored.length > 1
-        ? "آخر مستوى منشور، مع المستويات التي حفظها الموقع عند التحديث."
+        ? "آخر مستوى منشور، مع المستويات التي حفظها الدفتر عند التحديث."
         : "المصدر يعطي آخر مستوى فقط لهذا المؤشر، بلا سلسلة تاريخية كاملة.",
     historyAvailable: stored.length > 1,
   };
@@ -467,7 +467,7 @@ export async function getIndexSeries(symbol: string): Promise<SeriesPayload> {
     fetchedAt: await lastFetch(symbol),
     note:
       bars.length > 1
-        ? "المستويات المعروضة هي ما حفظه الموقع من المصدر عند التحديث."
+        ? "المستويات المعروضة هي ما حفظه الدفتر من المصدر عند التحديث."
         : "المصدر يعطي آخر مستوى فقط، ولا تُرسم سلسلة غير متوفرة.",
     delayed: true,
   };

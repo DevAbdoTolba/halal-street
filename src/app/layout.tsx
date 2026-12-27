@@ -13,7 +13,7 @@ const cairo = Cairo({
 
 export const metadata: Metadata = {
   title: "دفتر | Daftar",
-  description: "دفتر فلوس شخصي: قسّم الدخل، تابع المحفظة، وافحص أسهم البورصة. بيانات إقفال 24 ديسمبر 2026.",
+  description: "الدفتر: دفتر فلوس شخصي. قسّم الدخل، تابع المحفظة، وافحص أسهم البورصة. بيانات إقفال 24 ديسمبر 2026.",
   applicationName: "دفتر",
   appleWebApp: {
     title: "دفتر",

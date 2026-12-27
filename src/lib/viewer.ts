@@ -45,7 +45,7 @@ export async function isRequestOwner(request: Request): Promise<boolean> {
 export function ownerDenied(): Response {
   return Response.json(
     {
-      error: "هذه الصفحة لصاحب الموقع فقط.",
+      error: "هذه الصفحة لصاحب الدفتر فقط.",
       login: ownerLoginEnabled(),
     },
     { status: 403, headers: { "cache-control": "private, no-store" } },

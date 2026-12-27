@@ -339,7 +339,7 @@ export function MarketDesk({
             </article>
           ))}
           <h2>ملخص العناوين</h2>
-          <p className="hint">ملخص داخل الموقع من نفس العناوين المنشورة. لا يوجد اشتراك بريدي ولا تحصيل رسوم.</p>
+          <p className="hint">ملخص داخل الدفتر من نفس العناوين المنشورة. لا يوجد اشتراك بريدي ولا تحصيل رسوم.</p>
           <ul>
             {news.slice(0, 5).map((item) => (
               <li key={`digest-${item.url}`}>{item.title}</li>

@@ -1,6 +1,6 @@
 # Analytics / الإحصائيات
 
-دفتر يجمع إحصائيات مجهولة داخل قاعدته، ويمكنه تمرير الأحداث إلى مزوّدين خارجيين. الاختيار صريح عبر البيئة. إذا لم يُضبط `ANALYTICS_PROVIDERS` فالمزوّد الوحيد هو `builtin`.
+الدفتر يجمع إحصائيات مجهولة داخل قاعدته، ويمكنه تمرير الأحداث إلى مزوّدين خارجيين. الاختيار صريح عبر البيئة. إذا لم يُضبط `ANALYTICS_PROVIDERS` فالمزوّد الوحيد هو `builtin`.
 
 Daftar stores anonymous first-party stats in its own database and can fan events out to optional providers. Selection is explicit. If `ANALYTICS_PROVIDERS` is unset, only `builtin` runs. A credential sitting in the environment does not turn that provider on by itself.
 
@@ -14,7 +14,7 @@ Daftar stores anonymous first-party stats in its own database and can fan events
 - `all`: كل مزوّد اكتملت بياناته
 - `none`: إيقاف الجامع المدمج وإشارة المتصفح وكل المزوّدين
 
-مزوّد مذكور بلا بياناته يُتخطى مع تحذير في سجل الخادم، ولا يوقف الموقع. الاسم غير المعروف يُتجاهل مع تحذير. `vercel` خارج Vercel لا يعمل ويُسجَّل تحذير، إلا إذا ضُبط `NEXT_PUBLIC_VERCEL_ANALYTICS=1`.
+مزوّد مذكور بلا بياناته يُتخطى مع تحذير في سجل الخادم، ولا يوقف الدفتر. الاسم غير المعروف يُتجاهل مع تحذير. `vercel` خارج Vercel لا يعمل ويُسجَّل تحذير، إلا إذا ضُبط `NEXT_PUBLIC_VERCEL_ANALYTICS=1`.
 
 Set both variables to the same comma-separated list. Unset means `builtin` only. `all` enables every provider whose credentials exist. `none` disables the built-in collector, the client beacon, and every third party. A listed provider with missing or invalid credentials is skipped with one server warning. Unknown names are ignored. `vercel` off Vercel is a no-op with a warning unless `NEXT_PUBLIC_VERCEL_ANALYTICS=1`.
 
@@ -104,7 +104,7 @@ Site configuration → Environment variables. نفس الأسماء، ثم أع�
 
 ### Cloudflare
 
-ضع المتغيرات في إعدادات المشروع أو في خادم Node الذي يشغّل `next start`. Workers لا تشغّل هذا التطبيق مباشرة. راجع `DEPLOY.md`.
+ضع المتغيرات في إعدادات المشروع أو في خادم Node الذي يشغّل `next start`. Workers لا تشغّل الدفتر مباشرة. راجع `DEPLOY.md`.
 
 ### Grok Build
 

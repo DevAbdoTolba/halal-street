@@ -1,6 +1,6 @@
-# Deploy دفتر / Deploy Daftar
+# نشر الدفتر / Deploy Daftar
 
-الموقع تطبيق Next.js عادي. قاعدة البيانات Postgres عبر `DATABASE_URL`. بدونها يعمل محلياً على PGlite. النشر على Grok Build يبقى كما هو.
+الدفتر تطبيق Next.js عادي. قاعدة البيانات Postgres عبر `DATABASE_URL`. بدونها يعمل محلياً على PGlite. النشر على Grok Build يبقى كما هو.
 
 This is a normal Next.js app. Use any Postgres through `DATABASE_URL`. Without it, local runs use PGlite. Grok Build publishing stays the same.
 
