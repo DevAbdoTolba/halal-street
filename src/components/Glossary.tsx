@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { track } from "@/lib/analytics-client";
 import { GLOSSARY, glossaryHaystack, type GlossaryCategory, type GlossaryTone } from "@/lib/glossary";
 
 const FILTERS: Array<{ id: "all" | GlossaryCategory; label: string }> = [
@@ -37,6 +38,12 @@ function verdictClass(verdict: string): string {
 export function Glossary() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | GlossaryCategory>("all");
+  useEffect(() => {
+    const needle = query.trim();
+    if (needle.length < 2) return;
+    const timer = window.setTimeout(() => track("glossary_search", { q: needle.slice(0, 24) }), 600);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();

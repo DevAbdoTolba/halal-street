@@ -1,0 +1,128 @@
+"use client";
+
+import { useEffect } from "react";
+import {
+  beginProviders,
+  markProvidersFailed,
+  markProvidersReady,
+  setAnalyticsConfig,
+  startAnalyticsSession,
+  type ClientAnalyticsConfig,
+} from "@/lib/analytics-client";
+
+function loadScript(src: string, attrs: Record<string, string>): Promise<void> {
+  const existing = document.querySelector(`script[data-daftar-analytics="${src}"]`);
+  if (existing) return Promise.resolve();
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.defer = true;
+    script.dataset.daftarAnalytics = src;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      script.remove();
+      resolve();
+    };
+    for (const [key, value] of Object.entries(attrs)) script.setAttribute(key, value);
+    document.head.appendChild(script);
+  });
+}
+
+function optedOut(respectDnt: boolean): boolean {
+  if (!respectDnt) return false;
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+  const dnt = navigator.doNotTrack || (window as Window & { doNotTrack?: string }).doNotTrack;
+  return dnt === "1" || dnt === "yes" || nav.globalPrivacyControl === true;
+}
+
+function isBot(): boolean {
+  const ua = navigator.userAgent || "";
+  return !ua || /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|pingdom|lighthouse|headless/i.test(ua);
+}
+
+async function ownerVisit(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/owner/session", { credentials: "same-origin" });
+    const body = (await res.json().catch(() => ({}))) as { owner?: boolean };
+    return Boolean(body.owner);
+  } catch {
+    return false;
+  }
+}
+
+function pledged(): boolean {
+  try {
+    return Boolean(window.localStorage.getItem("daftar-legal-pledge"));
+  } catch {
+    return false;
+  }
+}
+
+async function loadProviders(config: ClientAnalyticsConfig) {
+  if (config.blocked || optedOut(config.respectDnt) || isBot() || !pledged()) {
+    markProvidersFailed();
+    return;
+  }
+  beginProviders();
+  if (await ownerVisit()) {
+    markProvidersFailed();
+    return;
+  }
+  const jobs: Array<Promise<void>> = [];
+  if (config.clarityId) jobs.push(loadScript(`https://www.clarity.ms/tag/${encodeURIComponent(config.clarityId)}`, {}));
+  if (config.umamiId && config.umamiScript) jobs.push(loadScript(config.umamiScript, { "data-website-id": config.umamiId }));
+  if (config.plausibleDomain && config.plausibleScript) {
+    jobs.push(loadScript(config.plausibleScript, { "data-domain": config.plausibleDomain }));
+  }
+  if (config.vercel) {
+    const flags = window as Window & { __daftarVercelAnalytics?: boolean };
+    jobs.push(
+      import("@vercel/analytics")
+        .then((mod) => {
+          if (!flags.__daftarVercelAnalytics) {
+            mod.inject();
+            flags.__daftarVercelAnalytics = true;
+          }
+          window.daftarTrack = (name, props) => {
+            mod.track(name, props as Record<string, string>);
+          };
+        })
+        .catch(() => undefined),
+    );
+    jobs.push(
+      import("@vercel/speed-insights")
+        .then((mod) => {
+          const speed = window as Window & { __daftarVercelSpeed?: boolean };
+          if (!speed.__daftarVercelSpeed) {
+            mod.injectSpeedInsights();
+            speed.__daftarVercelSpeed = true;
+          }
+        })
+        .catch(() => undefined),
+    );
+  }
+  await Promise.all(jobs);
+  markProvidersReady();
+}
+
+export function AnalyticsRoot({ config }: { config: ClientAnalyticsConfig }) {
+  useEffect(() => {
+    setAnalyticsConfig(config);
+    let stop = startAnalyticsSession();
+    void loadProviders(config);
+    const onSigned = () => {
+      stop();
+      setAnalyticsConfig(config);
+      beginProviders();
+      stop = startAnalyticsSession();
+      void loadProviders(config);
+    };
+    window.addEventListener("daftar-legal-signed", onSigned);
+    return () => {
+      stop();
+      window.removeEventListener("daftar-legal-signed", onSigned);
+    };
+  }, [config]);
+
+  return null;
+}

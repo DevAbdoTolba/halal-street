@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { track } from "@/lib/analytics-client";
 import { ARTICLES, BOOK_LINKS, findLibraryItem, GUIDES, type LibraryItem } from "@/lib/library-content";
 import { formatEgp, formatNumber, formatPct, parsePositive } from "@/lib/format";
 import type { Stock } from "@/lib/types";
@@ -24,7 +25,11 @@ const RULES = [
 
 export function Library({ stocks }: { stocks: Stock[] }) {
   const [tab, setTab] = useState<LibraryTab>("blueprint");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenIdState] = useState<string | null>(null);
+  function setOpenId(id: string | null) {
+    setOpenIdState(id);
+    if (id) track("library_opened", { id });
+  }
   const [progress, setProgress] = useState<Progress[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [notesOpen, setNotesOpen] = useState(false);

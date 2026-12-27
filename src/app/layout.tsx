@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Cairo } from "next/font/google";
+import { AnalyticsRoot } from "@/components/AnalyticsRoot";
+import { clientAnalyticsConfig } from "@/lib/analytics-providers";
 import "./globals.css";
 
 const cairo = Cairo({
@@ -17,11 +20,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const host = (await headers()).get("host") ?? undefined;
   return (
     <html lang="ar" dir="rtl" className={cairo.variable} suppressHydrationWarning>
       <head>
@@ -32,7 +36,10 @@ export default function RootLayout({
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <AnalyticsRoot config={clientAnalyticsConfig(process.env, host)} />
+      </body>
     </html>
   );
 }

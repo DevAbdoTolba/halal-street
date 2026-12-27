@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { aggregateBars, rangeStart, rsi, sma, type OhlcBar } from "@/lib/chart-math";
 import { migrateLegacyStorage } from "@/lib/storage-migrate";
+import { track } from "@/lib/analytics-client";
 
 type Timeframe = "D" | "W" | "M";
 type RangeKey = "1M" | "3M" | "6M" | "YTD" | "1Y" | "5Y" | "All";
@@ -346,6 +347,7 @@ export function MarketChart({
     const link = document.createElement("a");
     link.href = canvas.toDataURL("image/png");
     link.download = `${symbol}-chart.png`;
+    track("chart_png_export", { symbol });
     link.click();
   }
 
@@ -396,7 +398,7 @@ export function MarketChart({
             </button>
           ))}
         </div>
-        <button className="quiet" type="button" onClick={() => onPro(!pro)}>
+        <button className="quiet" type="button" onClick={() => { if (!pro) track("chart_pro_opened", { symbol }); onPro(!pro); }}>
           {pro ? "إغلاق التكبير" : "تكبير"}
         </button>
       </div>

@@ -19,3 +19,13 @@ npm run dev
 npm run build
 npm start
 ```
+
+## Analytics
+
+الإحصائيات المدمجة تعمل افتراضياً وتُحفظ في قاعدة بيانات التطبيق. لوحة صاحب الموقع على `/analytics`، ولا تفتح إلا لصاحب الموقع. على Grok Build يكفي دخول المالك، وعلى أي استضافة أخرى يُضبط `OWNER_TOKEN` أو `OWNER_PASSWORD`. خطوات النشر في `DEPLOY.md`.
+
+الاختيار عبر `ANALYTICS_PROVIDERS`. إذا تُرك فارغاً يعمل `builtin` فقط. `none` يوقف كل شيء. التفاصيل وجدول المتغيرات في [`docs/ANALYTICS.md`](docs/ANALYTICS.md).
+
+المزوّد الخارجي لا يعمل إلا إذا ذُكر في `ANALYTICS_PROVIDERS` واكتملت بياناته. أعد البناء بعد تغيير متغيرات `NEXT_PUBLIC_`. القائمة الكاملة وأمثلة كل منصة في [`docs/ANALYTICS.md`](docs/ANALYTICS.md) و`.env.example`. تحديث الأسعار المجدول الاحتياطي يحتاج `APP_URL` و`CRON_SECRET`.
+
+`track(event, props)` يرسل الحدث إلى كل مزوّد مفعّل. إذا فشل تحميل سكربت، الموقع يستمر.

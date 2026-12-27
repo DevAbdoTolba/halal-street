@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import { HistoryChart } from "@/components/HistoryChart";
 import { Finance } from "@/components/FinanceFlow";
@@ -41,6 +42,7 @@ import type {
   StocksFile,
 } from "@/lib/types";
 import { readLegalPledge, type LegalPledge } from "@/lib/legal-pledge";
+import { track, trackPageview } from "@/lib/analytics-client";
 import { migrateLegacyStorage } from "@/lib/storage-migrate";
 
 type Tab = "home" | "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
@@ -103,6 +105,8 @@ export function DaftarApp() {
   const [portfolioError, setPortfolioError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [canRefresh, setCanRefresh] = useState(false);
+  const [canAnalytics, setCanAnalytics] = useState(false);
+  const [ownerLogin, setOwnerLogin] = useState(false);
   const [refreshNote, setRefreshNote] = useState("");
   const [lastUpdatedLabel, setLastUpdatedLabel] = useState("بيانات إقفال 24 ديسمبر 2026");
   const [pledgeReady, setPledgeReady] = useState(false);
@@ -169,6 +173,7 @@ export function DaftarApp() {
   function openTab(next: Tab) {
     setTab(next);
     setToolsOpen(false);
+    trackPageview(next === "home" ? "/" : `/${next}`);
   }
 
   useEffect(() => {
@@ -197,6 +202,8 @@ export function DaftarApp() {
         setStocks(boot.stocks);
         setHistory(boot.history);
         setCanRefresh(Boolean(boot.can_refresh));
+        setCanAnalytics(Boolean(boot.can_analytics));
+        setOwnerLogin(Boolean(boot.owner_login));
         if (boot.refresh?.last_refreshed_at_cairo) {
           setLastUpdatedLabel(`آخر تحديث: ${boot.refresh.last_refreshed_at_cairo}`);
         } else {
@@ -371,7 +378,11 @@ export function DaftarApp() {
         <LegalGate
           mode="sign"
           pledge={null}
-          onSigned={(saved) => setPledge(saved)}
+          onSigned={(saved) => {
+            setPledge(saved);
+            window.dispatchEvent(new Event("daftar-legal-signed"));
+            track("disclaimer_accepted");
+          }}
           onClose={() => undefined}
         />
       </div>
@@ -463,6 +474,11 @@ export function DaftarApp() {
               {refreshing ? "جارٍ التحديث" : "تحديث"}
             </button>
           )}
+          {(canAnalytics || ownerLogin) && (
+            <Link className="quiet" href="/analytics">
+              الإحصائيات
+            </Link>
+          )}
           <button className="quiet" onClick={toggleTheme} type="button">
             {theme === "light" ? "داكن" : "فاتح"}
           </button>
@@ -525,13 +541,13 @@ export function DaftarApp() {
         )}
         {tab === "screener" && (
           <div className="segment" style={{ marginBottom: 12 }}>
-            <button className={stockView === "table" ? "on" : ""} type="button" onClick={() => setStockView("table")}>
+            <button className={stockView === "table" ? "on" : ""} type="button" onClick={() => { track("screener_filter", { view: "table" }); setStockView("table"); }}>
               جدول الأسهم
             </button>
-            <button className={stockView === "sectors" ? "on" : ""} type="button" onClick={() => setStockView("sectors")}>
+            <button className={stockView === "sectors" ? "on" : ""} type="button" onClick={() => { track("screener_filter", { view: "sectors" }); setStockView("sectors"); }}>
               خريطة القطاعات
             </button>
-            <button className={stockView === "history" ? "on" : ""} type="button" onClick={() => setStockView("history")}>
+            <button className={stockView === "history" ? "on" : ""} type="button" onClick={() => { track("screener_filter", { view: "history" }); setStockView("history"); }}>
               الأداء التاريخي
             </button>
           </div>
@@ -766,6 +782,12 @@ function Screener(props: {
   onOpen: (stock: Stock) => void;
   onQuickAdd: (stock: Stock) => void;
 }) {
+  useEffect(() => {
+    const needle = props.query.trim();
+    if (needle.length < 2) return;
+    const timer = window.setTimeout(() => track("screener_filter", { q: needle.slice(0, 24) }), 600);
+    return () => window.clearTimeout(timer);
+  }, [props.query]);
   return (
     <section>
       <div className="toolbar">
@@ -787,7 +809,10 @@ function Screener(props: {
             <button
               key={id}
               className={props.statusFilter === id ? "on" : ""}
-              onClick={() => props.setStatusFilter(id)}
+              onClick={() => {
+                track("screener_filter", { status: id });
+                props.setStatusFilter(id);
+              }}
               type="button"
             >
               {label}
@@ -803,7 +828,13 @@ function Screener(props: {
       <div className={`advanced ${props.advancedOpen ? "open" : ""}`}>
         <label>
           القطاع
-          <select value={props.sector} onChange={(e) => props.setSector(e.target.value)}>
+          <select
+            value={props.sector}
+            onChange={(e) => {
+              track("screener_filter", { sector: e.target.value });
+              props.setSector(e.target.value);
+            }}
+          >
             <option value="all">كل القطاعات</option>
             {props.sectors.map((item) => (
               <option key={item} value={item}>
@@ -817,14 +848,20 @@ function Screener(props: {
           <div className="segment">
             <button
               className={props.methodology === "aaoifi" ? "on" : ""}
-              onClick={() => props.setMethodology("aaoifi")}
+              onClick={() => {
+                track("screener_filter", { methodology: "aaoifi" });
+                props.setMethodology("aaoifi");
+              }}
               type="button"
             >
               AAOIFI 30٪
             </button>
             <button
               className={props.methodology === "egx33" ? "on" : ""}
-              onClick={() => props.setMethodology("egx33")}
+              onClick={() => {
+                track("screener_filter", { methodology: "egx33" });
+                props.setMethodology("egx33");
+              }}
               type="button"
             >
               EGX33 33٪
@@ -833,15 +870,36 @@ function Screener(props: {
         </div>
         <div className="advanced-checks">
           <label className="check">
-            <input type="checkbox" checked={props.egx33Only} onChange={(e) => props.setEgx33Only(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={props.egx33Only}
+              onChange={(e) => {
+                track("screener_filter", { egx33: e.target.checked });
+                props.setEgx33Only(e.target.checked);
+              }}
+            />
             مؤشر EGX33 فقط
           </label>
           <label className="check">
-            <input type="checkbox" checked={props.usdOnly} onChange={(e) => props.setUsdOnly(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={props.usdOnly}
+              onChange={(e) => {
+                track("screener_filter", { usd: e.target.checked });
+                props.setUsdOnly(e.target.checked);
+              }}
+            />
             شركات مرتبطة بالدولار
           </label>
           <label className="check">
-            <input type="checkbox" checked={props.retireOnly} onChange={(e) => props.setRetireOnly(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={props.retireOnly}
+              onChange={(e) => {
+                track("screener_filter", { retire: e.target.checked });
+                props.setRetireOnly(e.target.checked);
+              }}
+            />
             مختارات التقاعد
           </label>
         </div>

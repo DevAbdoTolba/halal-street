@@ -932,6 +932,38 @@ details.group summary {
 }
 
 .legal-boot { min-height: 100vh; background: var(--bg); }
+
+.analytics-page { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; display: grid; gap: 16px; }
+.analytics-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+.analytics-head h1 { margin: 0; font-size: clamp(32px, 4vw, 48px); }
+.analytics-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.analytics-filters button, .analytics-filters select, .analytics-filters input { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 10px; }
+.analytics-filters button.on { background: var(--ink); color: var(--bg); }
+.analytics-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.analytics-metrics article, .analytics-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.analytics-metrics span, .analytics-metrics small { color: var(--muted); font-size: 12px; }
+.analytics-metrics strong { display: block; font-size: 32px; font-variant-numeric: tabular-nums; }
+.analytics-card h2 { margin: 0 0 10px; font-size: 16px; }
+.analytics-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.analytics-card li { display: flex; justify-content: space-between; gap: 12px; }
+.analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.analytics-score { margin: 0 0 12px; font-size: 48px; font-weight: 800; }
+.analytics-score small { display: block; font-size: 13px; color: var(--muted); font-weight: 600; }
+.analytics-vitals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.vital { border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.vital.good { border-color: var(--accent); }
+.vital.mid { border-color: var(--doubt); }
+.vital.poor { border-color: var(--haram); }
+.vital strong { display: block; font-size: 22px; }
+.analytics-funnel { display: grid; gap: 8px; }
+.analytics-funnel div { display: grid; grid-template-columns: 90px 1fr 48px auto; gap: 8px; align-items: center; }
+.analytics-page a.quiet { text-decoration: none; display: inline-flex; align-items: center; }
+.analytics-card label { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.analytics-settings { display: grid; gap: 8px; max-width: 360px; }
+.analytics-funnel i { display: block; height: 10px; background: var(--accent); border-radius: 999px; }
+@media (max-width: 900px) {
+  .analytics-metrics, .analytics-grid, .analytics-vitals { grid-template-columns: minmax(0, 1fr); }
+}
 .legal-gate {
   position: fixed;
   inset: 0;
