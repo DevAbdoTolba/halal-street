@@ -7,6 +7,7 @@ import { clientAnalyticsConfig } from "@/lib/analytics-providers";
 import "./globals.css";
 import "./notebook.css";
 import "./journey.css";
+import "./training.css";
 
 export const metadata: Metadata = {
   title: "دفتر | Daftar",

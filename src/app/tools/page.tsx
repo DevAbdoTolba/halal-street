@@ -81,7 +81,7 @@ export default function ToolsPage() {
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
-  const [route, ticker] = hash.split("/");
+  const [route, ticker, scene] = hash.split("/");
   const tool = tools.find(([id]) => id === route);
   return (
     <div className="notebook-app">
@@ -92,16 +92,18 @@ export default function ToolsPage() {
       />
       {tool ? (
         <>
-          <div className="tool-back book-width">
-            <a className="book-link" href="#all">
-              <ArrowRight />
-              كل الأدوات
-            </a>
-            <NotebookLink className="book-link" href="/#journey">
-              ارجع لرحلتي
-            </NotebookLink>
-          </div>
-          {tool[0] !== "path" && <FinancialTools tool={tool[0]} ticker={ticker} />}
+          {route !== "paper" && (
+            <div className="tool-back book-width">
+              <a className="book-link" href="#all">
+                <ArrowRight />
+                كل الأدوات
+              </a>
+              <NotebookLink className="book-link" href="/#journey">
+                ارجع لرحلتي
+              </NotebookLink>
+            </div>
+          )}
+          {tool[0] !== "path" && <FinancialTools tool={tool[0]} ticker={ticker} scene={scene} />}
         </>
       ) : (
         <main className="journal book-width">

@@ -71,9 +71,8 @@ function StatusMark({ status }: { status: ShariahStatus }) {
   );
 }
 
-export function DaftarApp({ tool,ticker }: { tool: Tab; ticker?:string }) {
-  const tab = tool === "paper" ? "portfolio" : tool === "gold" ? "market" : tool;
-  const portfolioMode = tool === "paper" ? "paper" : "real";
+export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; scene?:string }) {
+  const tab = tool === "gold" ? "market" : tool;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [metadata, setMetadata] = useState<StocksFile["metadata"] | null>(null);
@@ -334,9 +333,8 @@ export function DaftarApp({ tool,ticker }: { tool: Tab; ticker?:string }) {
     );
   }
 
-  return (
-    <div className="financial-tool" data-clarity-mask="true">
-      <main className="main">
+  const info = (
+    <>
         <div className="tool-info">
           <span className="stamp">{lastUpdatedLabel}</span>
           {canRefresh && (
@@ -351,6 +349,27 @@ export function DaftarApp({ tool,ticker }: { tool: Tab; ticker?:string }) {
           )}
         </div>
         {refreshNote && <p className="hint">{refreshNote}</p>}
+
+    </>
+  );
+  const disclosure = (
+    <>
+        دفتر · بيانات إقفال 24 ديسمبر 2026 من مصادر سوق عامة، مع تحديث أسعار Yahoo Finance بتأخر يقارب 15 دقيقة.
+        التحديث التلقائي يوم الأحد–الخميس عند 10:05 و14:35 بتوقيت القاهرة. للاستخدام الشخصي والفحص، وليست توصية وساطة.
+        القيم غير المتوفرة تظهر «غير متاح».
+        {viewerName ? ` المستخدم: ${viewerName}.` : ""}
+        {" "}
+        <button className="footer-link" type="button" onClick={() => setReviewPledge(true)}>
+          إقرار إخلاء المسؤولية
+        </button>
+    </>
+  );
+  return (
+    <div className={tab === "paper" ? "financial-tool training" : "financial-tool"} data-clarity-mask="true">
+      <main className="main">
+        {tab === "paper" ? (
+          <PaperTrade stocks={stocks} ticker={ticker} scene={scene} />
+        ) : info}
 
         {tab === "time" && <TimeMachine history={history} stocks={stocks}/>}
         {tab === "glossary" && <Glossary />}
@@ -456,9 +475,8 @@ export function DaftarApp({ tool,ticker }: { tool: Tab; ticker?:string }) {
           />
         )}
         {tab === "portfolio" && (
-          <PortfolioView key={tool + (ticker ?? "")} initialTicker={ticker}
+          <PortfolioView
             stocks={stocks}
-            initialMode={portfolioMode}
             portfolio={portfolio}
             viewerName={viewerName}
             error={portfolioError}
@@ -539,14 +557,14 @@ export function DaftarApp({ tool,ticker }: { tool: Tab; ticker?:string }) {
       )}
 
       <footer className="footer">
-        دفتر · بيانات إقفال 24 ديسمبر 2026 من مصادر سوق عامة، مع تحديث أسعار Yahoo Finance بتأخر يقارب 15 دقيقة.
-        التحديث التلقائي يوم الأحد–الخميس عند 10:05 و14:35 بتوقيت القاهرة. للاستخدام الشخصي والفحص، وليست توصية وساطة.
-        القيم غير المتوفرة تظهر «غير متاح».
-        {viewerName ? ` المستخدم: ${viewerName}.` : ""}
-        {" "}
-        <button className="footer-link" type="button" onClick={() => setReviewPledge(true)}>
-          إقرار إخلاء المسؤولية
-        </button>
+        {tab === "paper" ? (
+          <details>
+            <summary>عن المحاكاة والأسعار</summary>
+            <p>تبدأ بـ 100,000 جنيه افتراضي. بنستخدم آخر سعر متاح من غير رسوم أو فرق بيع وشراء. الشراء متاح للشركات اللي عدّت فحص التدريب بس.</p>
+            {info}
+            {disclosure}
+          </details>
+        ) : disclosure}
       </footer>
       {reviewPledge && (
         <LegalGate
@@ -1140,8 +1158,7 @@ function HistoryView({
 }
 
 function PortfolioView({
-  stocks, initialTicker,
-  initialMode,
+  stocks,
   portfolio,
   viewerName,
   error,
@@ -1151,8 +1168,6 @@ function PortfolioView({
   onNote,
 }: {
   stocks: Stock[];
-  initialTicker?:string;
-  initialMode: "real" | "paper";
   portfolio: PortfolioPayload;
   viewerName: string;
   error: string;
@@ -1178,7 +1193,6 @@ function PortfolioView({
   const [noteTicker, setNoteTicker] = useState(stocks[0]?.ticker ?? "");
   const [noteBody, setNoteBody] = useState("");
   const [more, setMore] = useState(false);
-  const mode=initialMode;
 
   const rows = portfolio.holdings.map((holding) => {
     const stock = byTicker.get(holding.ticker);
@@ -1208,17 +1222,12 @@ function PortfolioView({
   return (
     <section>
       <div className="page-head">
-        <h1>{mode==="paper"?"تداول تدريبي":"محفظتي"}</h1>
-        {mode === "real" && (
-          <button className="primary" type="button" onClick={() => setOpen(true)}>
-            + إضافة سهم
-          </button>
-        )}
+        <h1>محفظتي</h1>
+        <button className="primary" type="button" onClick={() => setOpen(true)}>
+          + إضافة سهم
+        </button>
       </div>
-      {mode === "real" && <a className="book-link" href="#paper">جرّب في حساب افتراضي</a>}
-      {mode === "paper" && <PaperTrade initialTicker={initialTicker} stocks={stocks} />}
-      {mode === "real" && (
-      <>
+      <a className="book-link" href="#paper">جرّب في حساب افتراضي</a>
       {rows.length>0 && <p className="hint">راجع <a href="#zakat">زكاة المحفظة</a> و<a href="#purify">تطهير الأرباح</a> حسب حيازاتك.</p>}
       {viewerName && <p className="hint">الحفظ مرتبط بـ {viewerName}</p>}
       {error && <p className="error">{error}</p>}
@@ -1390,8 +1399,6 @@ function PortfolioView({
             </button>
           </div>
         </div>
-      )}
-      </>
       )}
     </section>
   );

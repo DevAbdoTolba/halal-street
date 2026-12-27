@@ -15,11 +15,18 @@ The local key stays `daftar-balances-v1`. The version 2 payload includes the ori
 | `/#shock`, `/#inflation`, `/#gold` | Vary the bill, inflation and resale spread. Check that none creates a balance entry. Gold ownership and resale in the example refer to physical gold. |
 | `/#shop`, `/#profits`, `/#price` | Five of 100 shares with 10,000 sales, 8,000 costs and half of profit paid out yield 50. Raise costs above sales and check that dividends vanish. Change share price without changing operating profit. |
 | `/#screen`, `/tools#screener` | Compare the simplified ratios with a company. Inspect the data period. Read the explanation before opening advanced metrics. The company data requires the existing pledge. |
-| `/tools#paper/EGAL` | Check the company, price, quantity, remaining cash, concentration and downside. Submit only in a test account. Practice orders use the stored quote without fees. No order reaches a broker. |
+| `/tools#paper/EGAL` | Edit quantity, review the split, tap the price-drop row, then go back. Verify the quantity remains and no trade is submitted. Confirm a practice trade only in a test account. Practice orders use the stored quote without fees. No order reaches a broker. |
 | `/tools#time` | The bundled EGAL series rebased to EGP 1,000 in December 2025 reaches 972.40 in February 2026 and 1,234.01 in December 2026. These are fixture checks, not independently verified prices. |
 | `/#invest`, `/#future` | Check the broker register, simulated fees, zero and negative return, delayed start and inflation. The advanced distribution tool at `/tools#retire` starts with no selected companies. |
 | `/#risk`, `/#split` | A 50% loss takes a 100% gain to recover. Compare cash with correlated company losses. Allocate only the surplus after emergency funding. The old `/tools#path` address opens this planner. |
 | `/#home`, `/#journey` | Add two dated check-ins, set a goal, skip a suggestion, reload, export, and restore in a fresh browser. Test keyboard input, reduced motion, dark mode, and a narrow phone. |
+
+## Practice trading
+
+- The order page focuses on quantity. The next screen shows the full position after the proposed order, including any earlier shares. Only confirmation submits an order. Opening a review URL without the matching in-memory draft returns to editing.
+- In the review, tap the price-change row to adjust a hypothetical move between −50% and +50%. The other holdings stay fixed. A 20% drop in a stock making up 30.4% of the account reduces total account value by roughly 6.08%. A missing quote suppresses account percentages.
+- Open «حسابي» for positions, sales, trade history and reset. «عن المحاكاة والأسعار» contains the data timestamp, methodology and disclaimer. With reduced motion enabled, totals and the allocation ring update immediately.
+- Design references include [Apple on interactive onboarding](https://developer.apple.com/design/human-interface-guidelines/onboarding/), [Apple on motion](https://developer.apple.com/design/human-interface-guidelines/motion/), [GOV.UK on focused questions](https://design-system.service.gov.uk/patterns/question-pages/) and [Nielsen Norman Group on progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/).
 
 ## Assumptions to verify before publication
 
