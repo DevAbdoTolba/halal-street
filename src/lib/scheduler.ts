@@ -55,6 +55,25 @@ async function tick() {
   }
 }
 
+export async function runDueRefresh(): Promise<{ ran: boolean; reason: string }> {
+  const now = cairoParts();
+  if (!isEgxTradingDay(now.weekday)) return { ran: false, reason: "outside_week" };
+  const minutes = now.hour * 60 + now.minute;
+  if (minutes >= 14 * 60 + 35) {
+    if (await slotDone("close", now.dateKey)) return { ran: false, reason: "already_ran" };
+    await refreshPrices("schedule_close");
+    await markSlot("close", now.dateKey);
+    return { ran: true, reason: "close" };
+  }
+  if (minutes >= 10 * 60 + 5) {
+    if (await slotDone("open", now.dateKey)) return { ran: false, reason: "already_ran" };
+    await refreshPrices("schedule_open");
+    await markSlot("open", now.dateKey);
+    return { ran: true, reason: "open" };
+  }
+  return { ran: false, reason: "not_due" };
+}
+
 export function startPriceScheduler() {
   if (state.egxSchedulerStarted) return;
   state.egxSchedulerStarted = true;

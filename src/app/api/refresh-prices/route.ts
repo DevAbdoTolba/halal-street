@@ -1,20 +1,17 @@
-import { isAppOwner } from "@/lib/owner";
+import { sameOriginWrite } from "@/lib/owner-session";
 import { claimManualRefresh, refreshPrices, getRefreshStatus } from "@/lib/refresh";
-import { jsonError, privateJson, requireViewer } from "@/lib/viewer";
+import { isRequestOwner, jsonError, ownerDenied, privateJson } from "@/lib/viewer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
-  const identity = await requireViewer(request);
-  if (identity instanceof Response) return identity;
+export async function GET() {
   return privateJson(await getRefreshStatus());
 }
 
 export async function POST(request: Request) {
-  const identity = await requireViewer(request);
-  if (identity instanceof Response) return identity;
-  if (!isAppOwner(identity)) return jsonError("تحديث الأسعار اليدوي متاح لصاحب الموقع فقط.", 403);
+  if (!sameOriginWrite(request)) return jsonError("طلب غير مسموح.", 403);
+  if (!(await isRequestOwner(request))) return ownerDenied();
   const allowed = await claimManualRefresh();
   if (!allowed) {
     return jsonError("التحديث اليدوي متاح مرة كل 15 دقيقة. الأسعار الحالية ما زالت معروضة.", 429);

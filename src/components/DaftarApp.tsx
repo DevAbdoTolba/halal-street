@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import { HistoryChart } from "@/components/HistoryChart";
 import { Finance } from "@/components/FinanceFlow";
@@ -8,6 +9,7 @@ import { Glossary } from "@/components/Glossary";
 import { LegalGate } from "@/components/LegalGate";
 import { Library } from "@/components/Library";
 import { MarketDesk } from "@/components/MarketDesk";
+import { NotebookHome } from "@/components/NotebookHome";
 import { PaperTrade } from "@/components/PaperTrade";
 import { PathFlow } from "@/components/PathFlow";
 import { Purify, Retire } from "@/components/PlanFlows";
@@ -40,25 +42,28 @@ import type {
   StocksFile,
 } from "@/lib/types";
 import { readLegalPledge, type LegalPledge } from "@/lib/legal-pledge";
+import { track, trackPageview } from "@/lib/analytics-client";
+import { migrateLegacyStorage } from "@/lib/storage-migrate";
 
-type Tab = "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
+type Tab = "home" | "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
 type StockView = "table" | "sectors" | "history";
 type SortKey = "name" | "status" | "price" | "yield" | "pe" | "debt";
 type SortDir = "asc" | "desc";
 
-const PRIMARY: Array<{ id: "path" | "screener" | "glossary"; label: string }> = [
-  { id: "path", label: "المسار" },
+const PRIMARY: Array<{ id: "home" | "screener" | "portfolio"; label: string }> = [
+  { id: "home", label: "الدفتر" },
   { id: "screener", label: "الأسهم" },
-  { id: "glossary", label: "القاموس" },
+  { id: "portfolio", label: "المحفظة" },
 ];
 
-const TOOLS: Array<{ id: Exclude<Tab, "path" | "screener" | "glossary">; label: string }> = [
+const TOOLS: Array<{ id: Exclude<Tab, "home" | "screener" | "portfolio">; label: string }> = [
+  { id: "path", label: "تقسيم الدخل" },
   { id: "market", label: "السوق والرسوم" },
-  { id: "retire", label: "التقاعد الحلال" },
-  { id: "purify", label: "التطهير" },
   { id: "zakat", label: "الزكاة" },
+  { id: "purify", label: "التطهير" },
+  { id: "retire", label: "التقاعد الحلال" },
   { id: "finance", label: "حاسبة التمويل" },
-  { id: "portfolio", label: "محفظتي والتداول التدريبي" },
+  { id: "glossary", label: "القاموس" },
   { id: "library", label: "المكتبة ووصية المدير المالي" },
 ];
 
@@ -82,8 +87,8 @@ function StatusMark({ status }: { status: ShariahStatus }) {
   );
 }
 
-export function HalalApp() {
-  const [tab, setTab] = useState<Tab>("path");
+export function DaftarApp() {
+  const [tab, setTab] = useState<Tab>("home");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [portfolioMode, setPortfolioMode] = useState<"real" | "paper">("real");
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -100,6 +105,8 @@ export function HalalApp() {
   const [portfolioError, setPortfolioError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [canRefresh, setCanRefresh] = useState(false);
+  const [canAnalytics, setCanAnalytics] = useState(false);
+  const [ownerLogin, setOwnerLogin] = useState(false);
   const [refreshNote, setRefreshNote] = useState("");
   const [lastUpdatedLabel, setLastUpdatedLabel] = useState("بيانات إقفال 24 ديسمبر 2026");
   const [pledgeReady, setPledgeReady] = useState(false);
@@ -166,6 +173,7 @@ export function HalalApp() {
   function openTab(next: Tab) {
     setTab(next);
     setToolsOpen(false);
+    trackPageview(next === "home" ? "/" : `/${next}`);
   }
 
   useEffect(() => {
@@ -176,6 +184,7 @@ export function HalalApp() {
   }, []);
 
   useEffect(() => {
+    migrateLegacyStorage();
     setPledge(readLegalPledge());
     setPledgeReady(true);
   }, []);
@@ -193,6 +202,8 @@ export function HalalApp() {
         setStocks(boot.stocks);
         setHistory(boot.history);
         setCanRefresh(Boolean(boot.can_refresh));
+        setCanAnalytics(Boolean(boot.can_analytics));
+        setOwnerLogin(Boolean(boot.owner_login));
         if (boot.refresh?.last_refreshed_at_cairo) {
           setLastUpdatedLabel(`آخر تحديث: ${boot.refresh.last_refreshed_at_cairo}`);
         } else {
@@ -367,7 +378,11 @@ export function HalalApp() {
         <LegalGate
           mode="sign"
           pledge={null}
-          onSigned={(saved) => setPledge(saved)}
+          onSigned={(saved) => {
+            setPledge(saved);
+            window.dispatchEvent(new Event("daftar-legal-signed"));
+            track("disclaimer_accepted");
+          }}
           onClose={() => undefined}
         />
       </div>
@@ -393,16 +408,27 @@ export function HalalApp() {
   return (
     <div className="app">
       <header className="topnav">
-        <div className="brand">
-          حلال ستريت
-          <small>Halal Street</small>
-        </div>
+        <button className="brand" type="button" onClick={() => openTab("home")}>
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <rect x="7" y="4" width="18" height="24" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M11 12h10M11 17h10M11 22h6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </span>
+          <span>
+            دفتر
+            <small>Daftar</small>
+          </span>
+        </button>
         <nav className="nav-tabs">
           {PRIMARY.map((item) => (
             <button
               key={item.id}
-              className={`nav-tab ${tab === item.id ? "active" : ""}`}
-              onClick={() => openTab(item.id)}
+              className={`nav-tab ${tab === item.id || (item.id === "portfolio" && tab === "portfolio") ? "active" : ""}`}
+              onClick={() => {
+                if (item.id === "portfolio") setPortfolioMode("real");
+                openTab(item.id);
+              }}
               type="button"
             >
               {item.label}
@@ -431,10 +457,7 @@ export function HalalApp() {
                     className={tab === item.id ? "on" : ""}
                     type="button"
                     role="menuitem"
-                    onClick={() => {
-                      if (item.id === "portfolio") setPortfolioMode("real");
-                      openTab(item.id);
-                    }}
+                    onClick={() => openTab(item.id)}
                   >
                     {item.label}
                   </button>
@@ -451,6 +474,11 @@ export function HalalApp() {
               {refreshing ? "جارٍ التحديث" : "تحديث"}
             </button>
           )}
+          {(canAnalytics || ownerLogin) && (
+            <Link className="quiet" href="/analytics">
+              الإحصائيات
+            </Link>
+          )}
           <button className="quiet" onClick={toggleTheme} type="button">
             {theme === "light" ? "داكن" : "فاتح"}
           </button>
@@ -459,6 +487,36 @@ export function HalalApp() {
 
       <main className="main">
         {refreshNote && <p className="hint">{refreshNote}</p>}
+
+        {tab === "home" && (
+          <NotebookHome
+            stocks={stocks}
+            portfolio={portfolio}
+            gold21={metadata.gold_21k_egp_per_gram}
+            onSplit={() => openTab("path")}
+            onPortfolio={() => {
+              setPortfolioMode("real");
+              openTab("portfolio");
+            }}
+            onStocks={() => openTab("screener")}
+            onZakat={() => openTab("zakat")}
+            onPurify={() => openTab("purify")}
+            onCharts={() => {
+              setMarketSymbol("COMI");
+              openTab("market");
+            }}
+            onGold={() => {
+              setMarketSymbol("XAUUSD");
+              openTab("market");
+            }}
+            onPaper={() => {
+              setPortfolioMode("paper");
+              openTab("portfolio");
+            }}
+            onLibrary={() => openTab("library")}
+            onGlossary={() => openTab("glossary")}
+          />
+        )}
 
         {tab === "path" && (
           <PathFlow
@@ -483,13 +541,13 @@ export function HalalApp() {
         )}
         {tab === "screener" && (
           <div className="segment" style={{ marginBottom: 12 }}>
-            <button className={stockView === "table" ? "on" : ""} type="button" onClick={() => setStockView("table")}>
+            <button className={stockView === "table" ? "on" : ""} type="button" onClick={() => { track("screener_filter", { view: "table" }); setStockView("table"); }}>
               جدول الأسهم
             </button>
-            <button className={stockView === "sectors" ? "on" : ""} type="button" onClick={() => setStockView("sectors")}>
+            <button className={stockView === "sectors" ? "on" : ""} type="button" onClick={() => { track("screener_filter", { view: "sectors" }); setStockView("sectors"); }}>
               خريطة القطاعات
             </button>
-            <button className={stockView === "history" ? "on" : ""} type="button" onClick={() => setStockView("history")}>
+            <button className={stockView === "history" ? "on" : ""} type="button" onClick={() => { track("screener_filter", { view: "history" }); setStockView("history"); }}>
               الأداء التاريخي
             </button>
           </div>
@@ -653,8 +711,8 @@ export function HalalApp() {
       )}
 
       <footer className="footer">
-        حلال ستريت · بيانات إقفال 24 ديسمبر 2026 من مصادر سوق عامة، مع تحديث أسعار Yahoo Finance بتأخر يقارب 15 دقيقة.
-        التحديث التلقائي يوم الأحد–الخميس عند 10:05 و14:35 بتوقيت القاهرة. للاستخدام التعليمي والفحص الشخصي، وليست توصية وساطة.
+        دفتر · بيانات إقفال 24 ديسمبر 2026 من مصادر سوق عامة، مع تحديث أسعار Yahoo Finance بتأخر يقارب 15 دقيقة.
+        التحديث التلقائي يوم الأحد–الخميس عند 10:05 و14:35 بتوقيت القاهرة. للاستخدام الشخصي والفحص، وليست توصية وساطة.
         القيم غير المتوفرة تظهر «غير متاح».
         {viewerName ? ` المستخدم: ${viewerName}.` : ""}
         {" "}
@@ -724,6 +782,12 @@ function Screener(props: {
   onOpen: (stock: Stock) => void;
   onQuickAdd: (stock: Stock) => void;
 }) {
+  useEffect(() => {
+    const needle = props.query.trim();
+    if (needle.length < 2) return;
+    const timer = window.setTimeout(() => track("screener_filter", { q: needle.slice(0, 24) }), 600);
+    return () => window.clearTimeout(timer);
+  }, [props.query]);
   return (
     <section>
       <div className="toolbar">
@@ -745,7 +809,10 @@ function Screener(props: {
             <button
               key={id}
               className={props.statusFilter === id ? "on" : ""}
-              onClick={() => props.setStatusFilter(id)}
+              onClick={() => {
+                track("screener_filter", { status: id });
+                props.setStatusFilter(id);
+              }}
               type="button"
             >
               {label}
@@ -761,7 +828,13 @@ function Screener(props: {
       <div className={`advanced ${props.advancedOpen ? "open" : ""}`}>
         <label>
           القطاع
-          <select value={props.sector} onChange={(e) => props.setSector(e.target.value)}>
+          <select
+            value={props.sector}
+            onChange={(e) => {
+              track("screener_filter", { sector: e.target.value });
+              props.setSector(e.target.value);
+            }}
+          >
             <option value="all">كل القطاعات</option>
             {props.sectors.map((item) => (
               <option key={item} value={item}>
@@ -775,14 +848,20 @@ function Screener(props: {
           <div className="segment">
             <button
               className={props.methodology === "aaoifi" ? "on" : ""}
-              onClick={() => props.setMethodology("aaoifi")}
+              onClick={() => {
+                track("screener_filter", { methodology: "aaoifi" });
+                props.setMethodology("aaoifi");
+              }}
               type="button"
             >
               AAOIFI 30٪
             </button>
             <button
               className={props.methodology === "egx33" ? "on" : ""}
-              onClick={() => props.setMethodology("egx33")}
+              onClick={() => {
+                track("screener_filter", { methodology: "egx33" });
+                props.setMethodology("egx33");
+              }}
               type="button"
             >
               EGX33 33٪
@@ -791,15 +870,36 @@ function Screener(props: {
         </div>
         <div className="advanced-checks">
           <label className="check">
-            <input type="checkbox" checked={props.egx33Only} onChange={(e) => props.setEgx33Only(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={props.egx33Only}
+              onChange={(e) => {
+                track("screener_filter", { egx33: e.target.checked });
+                props.setEgx33Only(e.target.checked);
+              }}
+            />
             مؤشر EGX33 فقط
           </label>
           <label className="check">
-            <input type="checkbox" checked={props.usdOnly} onChange={(e) => props.setUsdOnly(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={props.usdOnly}
+              onChange={(e) => {
+                track("screener_filter", { usd: e.target.checked });
+                props.setUsdOnly(e.target.checked);
+              }}
+            />
             شركات مرتبطة بالدولار
           </label>
           <label className="check">
-            <input type="checkbox" checked={props.retireOnly} onChange={(e) => props.setRetireOnly(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={props.retireOnly}
+              onChange={(e) => {
+                track("screener_filter", { retire: e.target.checked });
+                props.setRetireOnly(e.target.checked);
+              }}
+            />
             مختارات التقاعد
           </label>
         </div>

@@ -1,4 +1,6 @@
-export const LEGAL_PLEDGE_KEY = "halal-street-legal-pledge";
+import { migrateLegacyStorage } from "@/lib/storage-migrate";
+
+export const LEGAL_PLEDGE_KEY = "daftar-legal-pledge";
 
 export type LegalPledge = {
   signed: true;
@@ -15,6 +17,7 @@ export function isValidPledgeName(value: string): boolean {
 }
 
 export function readLegalPledge(): LegalPledge | null {
+  migrateLegacyStorage();
   try {
     const raw = window.localStorage.getItem(LEGAL_PLEDGE_KEY);
     if (!raw) return null;

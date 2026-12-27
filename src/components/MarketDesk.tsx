@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { MarketChart } from "@/components/MarketChart";
 import { formatNumber, formatPct, NA } from "@/lib/format";
+import { migrateLegacyStorage } from "@/lib/storage-migrate";
 import type { OhlcBar } from "@/lib/chart-math";
 import type { Stock } from "@/lib/types";
 
@@ -24,9 +25,9 @@ type JournalRow = { id: string; symbol: string; body: string; at: string };
 type OpinionRow = { id: string; symbol: string; stance: string; body: string; at: string };
 type AlertRow = { id: string; symbol: string; direction: "above" | "below"; price: number };
 
-const JOURNAL_KEY = "halal-street-journal";
-const OPINION_KEY = "halal-street-opinions";
-const ALERT_KEY = "halal-street-alerts";
+const JOURNAL_KEY = "daftar-journal";
+const OPINION_KEY = "daftar-opinions";
+const ALERT_KEY = "daftar-alerts";
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -78,6 +79,7 @@ export function MarketDesk({
   }, [initialSymbol]);
 
   useEffect(() => {
+    migrateLegacyStorage();
     setJournal(readJson(JOURNAL_KEY, []));
     setOpinions(readJson(OPINION_KEY, []));
     setAlerts(readJson(ALERT_KEY, []));
@@ -337,7 +339,7 @@ export function MarketDesk({
             </article>
           ))}
           <h2>ملخص العناوين</h2>
-          <p className="hint">ملخص داخل الموقع من نفس العناوين المنشورة. لا يوجد اشتراك بريدي ولا تحصيل رسوم.</p>
+          <p className="hint">ملخص داخل الدفتر من نفس العناوين المنشورة. لا يوجد اشتراك بريدي ولا تحصيل رسوم.</p>
           <ul>
             {news.slice(0, 5).map((item) => (
               <li key={`digest-${item.url}`}>{item.title}</li>

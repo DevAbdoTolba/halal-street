@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { track } from "@/lib/analytics-client";
 import {
   formatEgp,
   formatNumber,
@@ -72,6 +73,9 @@ export function Purify({ stocks, initialTicker }: { stocks: Stock[]; initialTick
   const [step, setStep] = useState(initialTicker ? 2 : 1);
   const [query, setQuery] = useState("");
   const [ticker, setTicker] = useState(initialTicker);
+  useEffect(() => {
+    if (step === 2 && ticker) track("purification_calculated", { ticker });
+  }, [step, ticker]);
   const stock = stocks.find((item) => item.ticker === ticker) ?? null;
   const [custom, setCustom] = useState(false);
   const [ratio, setRatio] = useState("");

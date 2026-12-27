@@ -1,5 +1,5 @@
-import { HalalApp } from "@/components/HalalApp";
+import { DaftarApp } from "@/components/DaftarApp";
 
 export default function Home() {
-  return <HalalApp />;
+  return <DaftarApp />;
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatEgp, formatNumber } from "@/lib/format";
+import { track } from "@/lib/analytics-client";
 
 type Stage = 1 | 2 | 3 | 4;
 
@@ -88,6 +89,14 @@ export function PathFlow({
   const [safePct, setSafePct] = useState(25);
   const [riskPct, setRiskPct] = useState(15);
   const [stage, setStage] = useState<Stage>(1);
+  useEffect(() => {
+    track("path_step", { step: 1 });
+  }, []);
+  function goStage(next: Stage) {
+    setStage(next);
+    track("path_step", { step: next });
+    if (next === 4) track("path_completed");
+  }
 
   const surplus = Math.max(0, income - expenses);
   const shield = expenses * months;
@@ -106,11 +115,11 @@ export function PathFlow({
     <section className="path">
       <div className="page-head path-head">
         <div>
-          <p className="eyebrow">حلال ستريت</p>
-          <h1>المسار</h1>
+          <p className="eyebrow">دفتر</p>
+          <h1>تقسيم الدخل</h1>
         </div>
       </div>
-      <p className="lede">حرّك رقمين. الباقي يتقسم لوحده على أربع مراحل.</p>
+      <p className="lede">اكتب رقمين. الفائض يتقسم لوحده.</p>
 
       <div className="path-controls">
         <label>
@@ -168,7 +177,7 @@ export function PathFlow({
             key={item.id}
             className={stage === item.id ? "on" : ""}
             type="button"
-            onClick={() => setStage(item.id)}
+            onClick={() => goStage(item.id)}
           >
             <span>{item.id}</span>
             {item.label}
@@ -215,7 +224,7 @@ export function PathFlow({
               />
             </div>
             <div className="actions">
-              <button className="primary" type="button" onClick={() => setStage(2)}>
+              <button className="primary" type="button" onClick={() => goStage(2)}>
                 التالي: حفظ القيمة ←
               </button>
               <button className="quiet" type="button" onClick={onZakat}>
@@ -267,10 +276,10 @@ export function PathFlow({
               />
             </div>
             <div className="actions">
-              <button className="quiet" type="button" onClick={() => setStage(1)}>
+              <button className="quiet" type="button" onClick={() => goStage(1)}>
                 السابق
               </button>
-              <button className="primary" type="button" onClick={() => setStage(3)}>
+              <button className="primary" type="button" onClick={() => goStage(3)}>
                 التالي: محرك الثروة ←
               </button>
               <button className="quiet" type="button" onClick={onZakat}>
@@ -310,13 +319,13 @@ export function PathFlow({
               />
             </div>
             <div className="actions">
-              <button className="quiet" type="button" onClick={() => setStage(2)}>
+              <button className="quiet" type="button" onClick={() => goStage(2)}>
                 السابق
               </button>
               <button className="primary" type="button" onClick={onScreener}>
                 استكشف الأسهم الحلال
               </button>
-              <button className="quiet" type="button" onClick={() => setStage(4)}>
+              <button className="quiet" type="button" onClick={() => goStage(4)}>
                 التالي: صندوق الفرص ←
               </button>
             </div>
@@ -363,7 +372,7 @@ export function PathFlow({
               />
             </div>
             <div className="actions">
-              <button className="quiet" type="button" onClick={() => setStage(3)}>
+              <button className="quiet" type="button" onClick={() => goStage(3)}>
                 السابق
               </button>
               <button className="primary" type="button" onClick={onPaper}>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { track } from "@/lib/analytics-client";
 import { zakatRate } from "@/lib/finance-math";
 import { formatEgp, formatNumber, formatPct, NA, parsePositive } from "@/lib/format";
 import type { HoldingIntent, PortfolioPayload, Stock, StocksFile } from "@/lib/types";
@@ -71,6 +72,9 @@ export function Zakat({
 }) {
   const byTicker = new Map(stocks.map((stock) => [stock.ticker, stock]));
   const [step, setStep] = useState(1);
+  useEffect(() => {
+    if (step === 3) track("zakat_calculated");
+  }, [step]);
   const [calendar, setCalendar] = useState<"hijri" | "gregorian">("hijri");
   const [gold21, setGold21] = useState(String(portfolio.settings.gold_21k_egp ?? metadata.gold_21k_egp_per_gram));
   const [gold24, setGold24] = useState(String(portfolio.settings.gold_24k_egp ?? metadata.gold_24k_egp_per_gram));

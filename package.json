@@ -6,10 +6,16 @@
     "dev": "next dev --turbopack",
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --experimental-strip-types --test src/lib/analytics-providers.test.ts",
+    "migrate": "node scripts/migrate.mjs",
+    "seed": "node scripts/seed.mjs",
+    "db:setup": "node scripts/migrate.mjs && node scripts/seed.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "lightweight-charts": "^5.4.0",
     "next": "15.5.9",
     "node-cron": "^4.6.2",

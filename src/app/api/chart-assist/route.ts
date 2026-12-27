@@ -1,3 +1,4 @@
+import { getIdentity } from "../../../../cursor/identity.js";
 import { rsi, sma, swingLevels, type OhlcBar } from "@/lib/chart-math";
 
 export const runtime = "nodejs";
@@ -9,23 +10,47 @@ type AssistBody = {
   bars?: OhlcBar[];
 };
 
-const hits = globalThis as unknown as { chartAssistHits?: Map<string, number[]> };
+const hits = globalThis as unknown as {
+  chartAssistHits?: Map<string, number[]>;
+  chartAssistGlobal?: number[];
+  chartAssistLlmWindow?: number[];
+  chartAssistLlmDay?: number[];
+};
 
 function clientKey(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  return forwarded || realIp || "local";
+}
+
+function take(bucket: number[], windowMs: number, limit: number, now: number): number[] | null {
+  const recent = bucket.filter((stamp) => now - stamp < windowMs);
+  if (recent.length >= limit) return null;
+  recent.push(now);
+  return recent;
 }
 
 function allow(request: Request): boolean {
   hits.chartAssistHits ??= new Map();
-  const key = clientKey(request);
   const now = Date.now();
-  const recent = (hits.chartAssistHits.get(key) ?? []).filter((stamp) => now - stamp < 10 * 60 * 1000);
-  if (recent.length >= 30) {
-    hits.chartAssistHits.set(key, recent);
-    return false;
-  }
-  recent.push(now);
-  hits.chartAssistHits.set(key, recent);
+  const globalRecent = take(hits.chartAssistGlobal ?? [], 10 * 60 * 1000, 40, now);
+  if (!globalRecent) return false;
+  hits.chartAssistGlobal = globalRecent;
+  const key = clientKey(request);
+  const clientRecent = take(hits.chartAssistHits.get(key) ?? [], 10 * 60 * 1000, 8, now);
+  if (!clientRecent) return false;
+  hits.chartAssistHits.set(key, clientRecent);
+  return true;
+}
+
+function allowLlm(): boolean {
+  const now = Date.now();
+  const windowRecent = take(hits.chartAssistLlmWindow ?? [], 10 * 60 * 1000, 6, now);
+  if (!windowRecent) return false;
+  const dayRecent = take(hits.chartAssistLlmDay ?? [], 24 * 60 * 60 * 1000, 24, now);
+  if (!dayRecent) return false;
+  hits.chartAssistLlmWindow = windowRecent;
+  hits.chartAssistLlmDay = dayRecent;
   return true;
 }
 
@@ -85,7 +110,7 @@ function ruleAnswer(symbol: string, question: string, bars: OhlcBar[]) {
   }
   if (/شرع|حلال|ربا|ذهب/i.test(text)) {
     return {
-      answer: `${summary} في الأسئلة الشرعية يكون الجواب متحفظاً: السهم يُراجع بحكم المنصة ومعيار النشاط والنسب، والذهب الحلال يُقبض يداً بيد. هذا ليس فتوى.`,
+      answer: `${summary} في الأسئلة الشرعية يكون الجواب متحفظاً: السهم يُراجع بحكم الدفتر ومعيار النشاط والنسب، والذهب الحلال يُقبض يداً بيد. هذا ليس فتوى.`,
       actions,
       mode: "rules",
     };
@@ -95,7 +120,14 @@ function ruleAnswer(symbol: string, question: string, bars: OhlcBar[]) {
 
 export async function POST(request: Request) {
   if (!allow(request)) return Response.json({ error: "طلبات المساعد كثيرة الآن. أعد المحاولة بعد قليل." }, { status: 429 });
-  const body = (await request.json()) as AssistBody;
+  const raw = await request.text();
+  if (raw.length > 80_000) return Response.json({ error: "الطلب أكبر من الحد المسموح" }, { status: 413 });
+  let body: AssistBody;
+  try {
+    body = JSON.parse(raw) as AssistBody;
+  } catch {
+    return Response.json({ error: "تعذر قراءة الطلب" }, { status: 400 });
+  }
   const symbol = (body.symbol || "").trim().slice(0, 16);
   const question = (body.question || "").trim().slice(0, 500);
   const bars = cleanBars(body.bars);
@@ -109,6 +141,21 @@ export async function POST(request: Request) {
       notice: "المساعد اللغوي غير مفعّل حتى يُضاف مفتاح. الأوامر الحسابية تعمل من السلسلة المعروضة.",
     });
   }
+  const identity = await getIdentity(request);
+  if (!identity.verified) {
+    return Response.json({
+      ...fallback,
+      llm: false,
+      notice: "المساعد اللغوي غير متاح لهذا الطلب. الأوامر الحسابية تعمل من السلسلة المعروضة.",
+    });
+  }
+  if (!allowLlm()) {
+    return Response.json({
+      ...fallback,
+      llm: false,
+      notice: "المساعد اللغوي وصل إلى حد الاستخدام الآن. عُرضت القراءة الحسابية فقط.",
+    });
+  }
   try {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -116,11 +163,12 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model: "gpt-4o-mini",
         temperature: 0.2,
+        max_tokens: 350,
         messages: [
           {
             role: "system",
             content:
-              "You are an educational chart assistant for Halal Street. Answer in Arabic. Never give buy or sell recommendations, entry points, targets as advice, leverage, short selling, or gambling. Use only the supplied bars and computed figures. If asked a Sharia question, answer conservatively and say it is not a fatwa. If data is missing, say غير متاح. Remind the reader this is education only.",
+              "You are a chart assistant for Daftar. Answer in Arabic. Never give buy or sell recommendations, entry points, targets as advice, leverage, short selling, or gambling. Use only the supplied bars and computed figures. If asked a Sharia question, answer conservatively and say it is not a fatwa. If data is missing, say غير متاح. Remind the reader this is not investment advice.",
           },
           {
             role: "user",

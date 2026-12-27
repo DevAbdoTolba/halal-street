@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { track } from "@/lib/analytics-client";
 import { formatEgp, formatNumber, NA, parsePositive } from "@/lib/format";
 import type { Stock } from "@/lib/types";
 
@@ -49,6 +50,7 @@ export function PaperTrade({ stocks }: { stocks: Stock[] }) {
     }
     setPaper(data);
     setError("");
+    track("paper_trade", { side, ticker });
   }
 
   const positions = paper?.positions ?? [];
