@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { StartupStatus } from "./StartupStatus";
 import Image from "next/image";
 import {
   ArrowDownLeft,
@@ -349,9 +350,12 @@ export function NotebookHome() {
         settings={() => setPanel("settings")}
       />
       {!ledger ? (
-        <main className="journal book-width" role="status">
-          {error || "بنفتح دفترك…"}
-        </main>
+        error ? (
+          <main className="startup book-width">
+            <p role="alert">{error}</p>
+            <button className="book-action" onClick={() => location.reload()}>حاول تاني</button>
+          </main>
+        ) : <StartupStatus label="بنفتح دفترك…" />
       ) : page === "history" ? (
         <main className="journal book-width">
           <div className="between">

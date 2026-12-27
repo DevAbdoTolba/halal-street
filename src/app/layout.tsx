@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { startupGuard } from "@/lib/startup";
 import { headers } from "next/headers";
 import "@fontsource-variable/cairo";
 import "@fontsource-variable/dm-sans";
@@ -27,6 +28,7 @@ export default async function RootLayout({
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: startupGuard }} />
         <meta property="og:title" content="دفتر" />
         <meta property="og:image" content="/og.jpg" />
         <meta property="og:image:type" content="image/jpeg" />

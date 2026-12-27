@@ -56,12 +56,17 @@ function pledged(): boolean {
   }
 }
 
-function sessionId(): string {
-  const existing = sessionStorage.getItem(SESSION_KEY);
-  if (existing) return existing;
-  const next = crypto.randomUUID();
-  sessionStorage.setItem(SESSION_KEY, next);
-  return next;
+function sessionId(): string | null {
+  try {
+    const existing = sessionStorage.getItem(SESSION_KEY);
+    if (existing) return existing;
+    const next = crypto.randomUUID();
+    sessionStorage.setItem(SESSION_KEY, next);
+    return next;
+  } catch {
+    // Storage may be blocked or full even when the notebook is readable.
+    return null;
+  }
 }
 
 function cleanProps(props?: Props): Record<string, string> {
@@ -105,10 +110,12 @@ export function markProvidersFailed() {
 }
 
 function payload(kind: string, extra: Record<string, unknown> = {}) {
+  const id = sessionId();
+  if (!id) return null;
   const params = new URLSearchParams(window.location.search);
   return {
     kind,
-    sessionId: sessionId(),
+    sessionId: id,
     path: currentPath(),
     referrer: document.referrer ? new URL(document.referrer).hostname : "",
     utmSource: params.get("utm_source") || "",
@@ -121,7 +128,8 @@ function payload(kind: string, extra: Record<string, unknown> = {}) {
   };
 }
 
-function send(body: Record<string, unknown>) {
+function send(body: Record<string, unknown> | null) {
+  if (!body) return;
   const current = config();
   if (!current?.builtin || optedOut() || isBot() || !pledged()) return;
   const raw = JSON.stringify(body);

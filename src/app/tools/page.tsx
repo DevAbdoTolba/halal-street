@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { StartupStatus } from "@/components/StartupStatus";
 import dynamic from "next/dynamic";
 import {
   ArrowRight,
@@ -22,11 +23,7 @@ import {
 import { NotebookHeader, NotebookLink } from "@/components/NotebookHeader";
 
 const FinancialTools = dynamic(() => import("@/components/DaftarApp").then((m) => m.DaftarApp), {
-  loading: () => (
-    <p role="status" className="book-width">
-      بنفتح الأداة…
-    </p>
-  ),
+  loading: () => <StartupStatus label="بنفتح الأداة…" />,
 });
 
 const groups = [
@@ -67,7 +64,7 @@ const groups = [
 const tools = groups.flatMap((group) => [...group.items]);
 
 export default function ToolsPage() {
-  const [hash, setHash] = useState("");
+  const [hash, setHash] = useState<string | null>(null);
   useEffect(() => {
     const navigate = () => {
       if (location.hash === "#path") {
@@ -81,7 +78,7 @@ export default function ToolsPage() {
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
-  const [route, ticker, scene] = hash.split("/");
+  const [route, ticker, scene] = (hash ?? "").split("/");
   const tool = tools.find(([id]) => id === route);
   return (
     <div className="notebook-app">
@@ -90,7 +87,7 @@ export default function ToolsPage() {
           ["screener", "portfolio", "market", "paper", "gold", "time"].includes(route) ? "market" : "tools"
         }
       />
-      {tool ? (
+      {hash === null ? <StartupStatus label="بنفتح الأدوات…" /> : tool ? (
         <>
           {route !== "paper" && (
             <div className="tool-back book-width">

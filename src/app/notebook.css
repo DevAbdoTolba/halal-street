@@ -280,3 +280,13 @@ body:has(.legal-gate[open]) { overflow: hidden; }
   .legal-card { padding: 15px; max-height: 95dvh; }
   .financial-tool .notes-tab { bottom: 84px; }
 }
+
+.startup { padding-block: 40px; max-width: 460px; text-align: center; }
+.startup [role=status] { font-size: 19px; font-weight: 700; }
+.startup-help { color: var(--muted); }
+.startup-help .book-action { width: fit-content; margin: 16px auto; }
+/* A delayed, native retry remains usable even when all scripts are blocked. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-daftar-slow]) .startup-help { animation: startup-help 5s step-end; }
+  @keyframes startup-help { from { visibility: hidden; } to { visibility: visible; } }
+}
