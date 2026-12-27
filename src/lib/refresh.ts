@@ -1,4 +1,5 @@
 import { sql } from "./db";
+import { refreshMarketCache } from "./ohlc";
 import { ensureReady } from "./ready";
 import { applyRefreshedPrice } from "./revalue";
 import type { Stock, StocksFile } from "./types";
@@ -146,6 +147,11 @@ async function runRefresh(trigger: RefreshTrigger): Promise<RefreshStatus> {
        payload = excluded.payload`,
     ["prices", now, trigger, JSON.stringify(statusPayload)],
   );
+  try {
+    await refreshMarketCache();
+  } catch (error) {
+    console.error("ohlc cache", error instanceof Error ? error.message : "failed");
+  }
   return getRefreshStatus();
 }
 

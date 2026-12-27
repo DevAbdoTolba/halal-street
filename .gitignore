@@ -1,7 +1,6 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-node_modules/
 /node_modules
 /.pnp
 .pnp.*
@@ -15,13 +14,10 @@ node_modules/
 /coverage
 
 # next.js
-.next/
 /.next/
 /out/
 
 # production
-dist/
-build/
 /build
 
 # misc
@@ -44,10 +40,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local database / runtime files
+# local database
 .pglite/
-*.db
-*.db-journal
-*.sqlite
-*.sqlite3
-*.sqlite-journal

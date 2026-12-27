@@ -78,7 +78,9 @@ a { color: var(--ink); }
   gap: 2px;
   min-width: 0;
   overflow-x: auto;
+  scrollbar-width: none;
 }
+.nav-tabs::-webkit-scrollbar { display: none; }
 .nav-tab {
   border: 0;
   background: transparent;
@@ -702,18 +704,18 @@ details.group summary {
   }
   .path-controls, .glossary-grid, .reading-grid { grid-template-columns: minmax(0, 1fr); }
   .stage-pills { grid-template-columns: 1fr 1fr; }
-  .tools-pop { position: fixed; inset-inline: 10px; top: 60px; }
   .page-head h1 { font-size: 32px; }
 }
 
 .tools-menu { position: relative; }
 .tools-pop {
-  position: absolute;
-  top: calc(100% + 8px);
-  inset-inline-start: 0;
-  z-index: 30;
+  position: fixed;
+  z-index: 50;
   display: grid;
-  min-width: 240px;
+  min-width: 0;
+  max-width: calc(100vw - 20px);
+  max-height: min(70vh, 420px);
+  overflow: auto;
   padding: 6px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -866,7 +868,6 @@ details.group summary {
 @media (max-width: 900px) {
   .path-controls, .glossary-grid, .reading-grid { grid-template-columns: minmax(0, 1fr); }
   .stage-pills { grid-template-columns: 1fr 1fr; }
-  .tools-pop { position: fixed; inset-inline: 10px; top: 60px; min-width: 0; }
   .page-head h1 { font-size: 32px; }
   .slider-row { grid-template-columns: minmax(0, 1fr) 108px; }
   .brand { font-size: 12px; }
@@ -992,6 +993,82 @@ details.group summary {
 @keyframes gate-card-out {
   from { opacity: 1; transform: none; }
   to { opacity: 0; transform: translateY(8px); }
+}
+
+.market-desk { display: grid; gap: 12px; }
+.index-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.index-card {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 10px 12px;
+  text-align: right;
+  display: grid;
+  gap: 2px;
+}
+.index-card span, .index-card small { color: var(--muted); font-size: 12px; }
+.index-card strong { font-size: 18px; }
+.market-pick, .gold-note, .news-list, .notes-desk, .movers, .read-chart {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+.market-pick { display: grid; gap: 8px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-row button, .draw-toolbar button {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.chip-row button.on, .draw-toolbar button.on { border-color: var(--ink); background: var(--surface); }
+.chart-shell { display: grid; gap: 8px; }
+.chart-toolbar, .draw-toolbar, .indicator-row, .assist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.chart-legend { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
+.chart-stage { position: relative; height: 460px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.lw-chart, .chart-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chart-overlay { pointer-events: none; }
+.chart-overlay.active { pointer-events: auto; cursor: crosshair; }
+.indicator-row label { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.pro-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+  padding: 12px;
+  overflow: auto;
+}
+.pro-layer .chart-stage { height: min(68vh, 720px); }
+.assist-panel {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+.assist-answer { white-space: pre-wrap; line-height: 1.7; }
+.news-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.news-item a { font-weight: 700; text-decoration: none; }
+.notes-desk, .news-list { display: grid; gap: 8px; }
+.read-chart summary { cursor: pointer; font-weight: 700; }
+
+@media (max-width: 900px) {
+  .index-strip { grid-template-columns: 1fr 1fr; }
+  .chart-stage { height: 340px; }
+  .pro-layer .chart-stage { height: 52vh; }
 }
 
 @media (max-width: 900px) {

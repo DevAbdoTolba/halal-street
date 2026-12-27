@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { HistoryChart } from "@/components/HistoryChart";
 import { Finance } from "@/components/FinanceFlow";
 import { Glossary } from "@/components/Glossary";
 import { LegalGate } from "@/components/LegalGate";
 import { Library } from "@/components/Library";
+import { MarketDesk } from "@/components/MarketDesk";
 import { PaperTrade } from "@/components/PaperTrade";
 import { PathFlow } from "@/components/PathFlow";
 import { Purify, Retire } from "@/components/PlanFlows";
@@ -39,7 +41,7 @@ import type {
 } from "@/lib/types";
 import { readLegalPledge, type LegalPledge } from "@/lib/legal-pledge";
 
-type Tab = "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio";
+type Tab = "path" | "screener" | "glossary" | "purify" | "zakat" | "retire" | "finance" | "library" | "portfolio" | "market";
 type StockView = "table" | "sectors" | "history";
 type SortKey = "name" | "status" | "price" | "yield" | "pe" | "debt";
 type SortDir = "asc" | "desc";
@@ -51,6 +53,7 @@ const PRIMARY: Array<{ id: "path" | "screener" | "glossary"; label: string }> = 
 ];
 
 const TOOLS: Array<{ id: Exclude<Tab, "path" | "screener" | "glossary">; label: string }> = [
+  { id: "market", label: "السوق والرسوم" },
   { id: "retire", label: "التقاعد الحلال" },
   { id: "purify", label: "التطهير" },
   { id: "zakat", label: "الزكاة" },
@@ -116,7 +119,10 @@ export function HalalApp() {
   const [selected, setSelected] = useState<Stock | null>(null);
   const [drawerAdd, setDrawerAdd] = useState(false);
   const [purifyTicker, setPurifyTicker] = useState("");
+  const [marketSymbol, setMarketSymbol] = useState("COMI");
   const [stockView, setStockView] = useState<StockView>("table");
+  const toolsButtonRef = useRef<HTMLButtonElement>(null);
+  const [toolsPos, setToolsPos] = useState<{ top: number; left: number; width: number } | null>(null);
 
   useEffect(() => {
     if (!toolsOpen) return;
@@ -125,13 +131,35 @@ export function HalalApp() {
     }
     function onPointer(event: MouseEvent) {
       const target = event.target as HTMLElement | null;
-      if (!target?.closest(".tools-menu")) setToolsOpen(false);
+      if (!target?.closest(".tools-menu") && !target?.closest(".tools-pop")) setToolsOpen(false);
     }
     window.addEventListener("keydown", onKey);
     window.addEventListener("mousedown", onPointer);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mousedown", onPointer);
+    };
+  }, [toolsOpen]);
+
+  useLayoutEffect(() => {
+    if (!toolsOpen) {
+      setToolsPos(null);
+      return;
+    }
+    function placeToolsMenu() {
+      const button = toolsButtonRef.current;
+      if (!button) return;
+      const rect = button.getBoundingClientRect();
+      const width = Math.min(280, window.innerWidth - 20);
+      const left = Math.min(Math.max(10, rect.right - width), window.innerWidth - width - 10);
+      setToolsPos({ top: rect.bottom + 8, left, width });
+    }
+    placeToolsMenu();
+    window.addEventListener("resize", placeToolsMenu);
+    window.addEventListener("scroll", placeToolsMenu, true);
+    return () => {
+      window.removeEventListener("resize", placeToolsMenu);
+      window.removeEventListener("scroll", placeToolsMenu, true);
     };
   }, [toolsOpen]);
 
@@ -382,6 +410,7 @@ export function HalalApp() {
           ))}
           <div className="tools-menu">
             <button
+              ref={toolsButtonRef}
               className={`nav-tab ${TOOLS.some((item) => item.id === tab) ? "active" : ""}`}
               type="button"
               aria-expanded={toolsOpen}
@@ -390,8 +419,12 @@ export function HalalApp() {
             >
               الأدوات ▾
             </button>
-            {toolsOpen && (
-              <div className="tools-pop" role="menu">
+            {toolsOpen && toolsPos && createPortal(
+              <div
+                className="tools-pop"
+                role="menu"
+                style={{ top: toolsPos.top, left: toolsPos.left, width: toolsPos.width }}
+              >
                 {TOOLS.map((item) => (
                   <button
                     key={item.id}
@@ -406,7 +439,8 @@ export function HalalApp() {
                     {item.label}
                   </button>
                 ))}
-              </div>
+              </div>,
+              document.body,
             )}
           </div>
         </nav>
@@ -524,6 +558,17 @@ export function HalalApp() {
         {tab === "retire" && <Retire stocks={stocks} usdRate={metadata.usd_egp_rate} />}
         {tab === "finance" && <Finance usdRate={metadata.usd_egp_rate} />}
         {tab === "library" && <Library stocks={stocks} />}
+        {tab === "market" && (
+          <MarketDesk
+            stocks={stocks}
+            initialSymbol={marketSymbol}
+            goldLocal={{
+              gold_24k_egp_per_gram: metadata.gold_24k_egp_per_gram,
+              gold_21k_egp_per_gram: metadata.gold_21k_egp_per_gram,
+              usd_egp_rate: metadata.usd_egp_rate,
+            }}
+          />
+        )}
         {tab === "portfolio" && (
           <PortfolioView
             stocks={stocks}
@@ -590,6 +635,11 @@ export function HalalApp() {
             setPurifyTicker(selected.ticker);
             setSelected(null);
             openTab("purify");
+          }}
+          onChart={() => {
+            setMarketSymbol(selected.ticker);
+            setSelected(null);
+            openTab("market");
           }}
           onNote={async (body) => {
             const res = await fetch("/api/notes", {
@@ -821,6 +871,7 @@ function StockDrawer({
   onWatch,
   onHold,
   onPurify,
+  onChart,
   onNote,
 }: {
   stock: Stock;
@@ -832,6 +883,7 @@ function StockDrawer({
   onWatch: () => Promise<void>;
   onHold: (shares: number, avg: number, intent: HoldingIntent) => Promise<void>;
   onPurify: () => void;
+  onChart: () => void;
   onNote: (body: string) => Promise<void>;
 }) {
   const egx = computeEgx33(stock);
@@ -906,6 +958,9 @@ function StockDrawer({
           </button>
           <button className="ghost" type="button" onClick={() => void onWatch()}>
             {watched ? "في المتابعة" : "متابعة"}
+          </button>
+          <button className="ghost" type="button" onClick={onChart}>
+            فتح الرسم
           </button>
         </div>
         {adding && (
