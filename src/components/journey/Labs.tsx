@@ -13,6 +13,7 @@ import type { Ledger } from "@/lib/ledger";
 import { maxEgp, piastres, validEgp } from "@/lib/money";
 import { screenRatios, limits } from "@/lib/criteria";
 import { Choices, Count, Definition, Frame, AmountControl, fmt, money } from "./Controls";
+import { Reading } from "../Reading";
 import { Storefront } from "./Storefront";
 
 type Values = Record<string, number>;
@@ -33,8 +34,8 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
   const dial = (key: string, label: string, value: number, max = maxEgp, unit = "ج.م", min = 0) => (
     <AmountControl label={label} value={value} min={min} max={max} onChange={set(key)} unit={unit} />
   );
-  const frame = (content: ReactNode, to: string, next: string, extra?: ReactNode) => (
-    <Frame lesson={id} next={next} action={() => finish(to, data)} extra={extra}>
+  const frame = (content: ReactNode, to: string, next: string, extra?: ReactNode, more?: ReactNode) => (
+    <Frame lesson={id} next={next} action={() => finish(to, data)} extra={extra} more={more}>
       {content}
     </Frame>
   );
@@ -48,8 +49,8 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
     return frame(
       <>
         <p>
-          {plan ? "بأرقام خطتك" : "مثال للتجربة"} · معاك {money(b.cash)} للطوارئ. لو حاجة باظت واحتاجت تصليح،
-          هيحصل إيه؟
+          {plan ? "بأرقام خطتك" : "مثال للتجربة"} · معاك {money(b.cash)} للطوارئ. التلاجة باظت. بعد التصليح،
+          الفلوس تكفّيك كام يوم؟
         </p>
         <div className="jot">
           <strong>
@@ -210,7 +211,7 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
     const price = amount("price", 200, 0.01);
     return frame(
       <>
-        <p>المشترين والبائعين بيغيّروا سعر السهم حسب توقعاتهم. غيّر السعر من غير ما تغيّر ربح المحل.</p>
+        <p>صاحبك عرض يشتري سهمك في محل العصير. لو زوّد عرضه، قيمة المحل تبقى كام؟</p>
         <div className="jot">
           <strong>قيمة الـ١٠٠ سهم {fmt(price * 100)} جنيه</strong>
           <p>
@@ -223,10 +224,6 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
         {dial("price", "سعر السهم", price, maxEgp, "ج.م", 0.01)}
         <Definition term="market-cap" />
         <Definition term="pe" />
-        <p>
-          لو حطيت كل فلوسك في المحل، مشكلة واحدة ممكن تأثر على كل المبلغ. صندوق متنوّع بيوزّع المخاطرة. راجع
-          مكوّناته ورسومه وتوافقه الأول.
-        </p>
         <Definition term="etf" />
       </>,
       "screen",
@@ -345,49 +342,39 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
     const later = project(monthly, Math.max(0, years - 5), rate, inflation, spending, yieldPct);
     return frame(
       <>
-        <p>عايز تعيش بكام شهريًا لو بطّلت شغل؟ الربح والتوزيعات مش مضمونين.</p>
-        {plan && monthly > b.available / 100 && (
-          <p className="small-note">
-            ده مثال للتعلّم بس. المتاح عندك بعد الطوارئ {money(b.available)}، أقل من المبلغ في التجربة.
-          </p>
-        )}
-        <div className="jot">
-          <p>بعد {years} سنة بالجنيه</p>
-          <strong>{fmt(result.total)} ج.م</strong>
-          <p>
-            دفعت {fmt(result.paid)} · {result.total >= result.paid ? "نمو" : "خسارة"}{" "}
-            {fmt(Math.abs(result.total - result.paid))}
-          </p>
-          <p>
-            بأسعار النهارده {fmt(result.real)} جنيه. دخل شهري مفترض {fmt(result.income)}، والفجوة{" "}
-            {fmt(result.gap)} جنيه.
-          </p>
-          <div className="timeline" aria-label="قيمة الاستثمار في آخر كل سنة">
-            {Array.from({ length: years }, (_, i) => (
-              <i
-                key={i}
-                style={{
-                  height:
-                    (100 * project(monthly, i + 1, rate, inflation, spending, yieldPct).total) /
-                      (result.total || 1) +
-                    "%",
-                }}
-              />
-            ))}
+        <div className="jot projection">
+          <div className="between">
+            <div>
+              <span>بعد {years} سنة · إجمالي تقديري</span>
+              <strong>{fmt(result.total)} ج.م</strong>
+            </div>
+            {monthly > 0 && (
+              <div className="timeline" aria-label="قيمة الاستثمار في آخر كل سنة">
+                {Array.from({ length: years }, (_, i) => (
+                  <i
+                    key={i}
+                    style={{
+                      height:
+                        (100 * project(monthly, i + 1, rate, inflation, spending, yieldPct).total) /
+                          (result.total || 1) +
+                        "%",
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
-          {data.delay === 1 && (
-            <p>
-              لو اتأخرت ٥ سنين، عند نفس الموعد هتجمع {fmt(later.total)} جنيه. الفرق{" "}
-              {fmt(result.total - later.total)}.
-            </p>
-          )}
-          <button className="book-link" onClick={() => set("delay")(data.delay === 1 ? 0 : 1)}>
-            {data.delay === 1 ? "اخفي المقارنة" : "طب لو اتأخرت ٥ سنين؟"}
-          </button>
+          <p>
+            التوزيعات شهريًا بأسعار النهارده {fmt(result.income)} جنيه.{" "}
+            {result.gap > 0 ? "ناقصك " + fmt(result.gap) + " جنيه." : "غطّيت هدفك."}
+          </p>
         </div>
+        {plan && monthly > b.available / 100 && (
+          <p className="small-note">المبلغ أكبر من المتاح بعد الطوارئ ({money(b.available)}).</p>
+        )}
         {dial("monthly", "تحط كام كل شهر؟", monthly)}
         {dial("years", "المدة", years, 50, "سنة", 1)}
-        {dial("spending", "هدفك الشهري بأسعار النهارده", spending)}
+        {dial("spending", "هدفك الشهري دلوقتي", spending)}
         <Choices
           label="العائد السنوي المفترض"
           selected={rate}
@@ -398,62 +385,91 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
             [4, "نمو ٤٪"],
           ]}
         />
-        <details>
-          <summary>عدّل افتراضات الحسبة</summary>
-          {dial("rate", "العائد السنوي مع إعادة الاستثمار", rate, 25, "٪", -15)}
-          {dial("inflation", "التضخم", inflation, 35, "٪")}
-          {dial("yield", "توزيعات سنوية وقت التقاعد", yieldPct, 12, "٪")}
-        </details>
-        <p>
-          افترضنا عائد {rate}٪ وتضخم {inflation}٪، وبعد المدة توزيعات {yieldPct}٪ سنويًا قبل الرسوم والضرائب.
-          بنحوّلها لمتوسط شهري.
+        <p className="small-note">
+          عائد {rate}٪ · تضخم {inflation}٪ · توزيعات {yieldPct}٪ سنويًا. تقديرات قبل الرسوم والضرائب، مش ضمان.
         </p>
-        <p>
-          {result.needed === null
-            ? "من غير توزيعات مش هتقدر تغطّي الهدف من الدخل ده."
-            : "للوصول لهدفك بالحسبة دي هتحتاج تحط " + fmt(result.needed) + " جنيه شهريًا."}
-          {plan &&
-            monthly <= b.available / 100 &&
-            " المتاح بعد احتياطي الطوارئ " + money(b.available) + " قبل باقي الأظرف."}
-          {plan &&
-            Math.max(result.needed ?? 0, monthly) > b.available / 100 &&
-            " المبلغ أكبر من المتاح. جرّب فترة أطول أو هدف أقل."}
-        </p>
-        <Definition term="compound" />
       </>,
       "risk",
       "اختبر الخسارة",
       <a className="book-link" href="/tools#retire">
         حساب التوزيعات بأسهم فعلية
       </a>,
+      <>
+        <details className="definition">
+          <summary>عدّل افتراضات الحسبة</summary>
+          {dial("rate", "العائد السنوي مع إعادة الاستثمار", rate, 25, "٪", -15)}
+          {dial("inflation", "التضخم", inflation, 35, "٪")}
+          {dial("yield", "توزيعات سنوية وقت التقاعد", yieldPct, 12, "٪")}
+        </details>
+        <details className="definition">
+          <summary>عشان أوصل لهدفي، أحوّش كام؟</summary>
+          <p>
+            {result.needed === null
+              ? "من غير توزيعات مفيش دخل شهري من المصدر ده."
+              : "هتحتاج تحط " + fmt(result.needed) + " جنيه شهريًا."}
+            {plan && " المتاح بعد الطوارئ " + money(b.available) + "."}
+            {plan &&
+              (result.needed ?? 0) > b.available / 100 &&
+              " المبلغ أكبر من المتاح. جرّب فترة أطول أو هدف أقل."}
+          </p>
+          <p>
+            دفعت {fmt(result.paid)} · {result.total >= result.paid ? "نمو" : "خسارة"}{" "}
+            {fmt(Math.abs(result.total - result.paid))} جنيه.
+          </p>
+          <p>
+            القيمة بأسعار النهارده {fmt(result.real)} جنيه. بنقسم توزيعات السنة على ١٢ عشان نحسب متوسط الدخل
+            الشهري.
+          </p>
+        </details>
+        {years > 5 && monthly > 0 && (
+          <details className="definition">
+            <summary>طب لو اتأخرت ٥ سنين؟</summary>
+            <p>
+              عند نفس الموعد هتجمع {fmt(later.total)} جنيه. الفرق {fmt(result.total - later.total)} جنيه.
+            </p>
+          </details>
+        )}
+        <Definition term="compound" />
+      </>,
     );
   }
   const fee = amount("fee", 10),
     qty = get("qty", 10, 1e9, 1);
   return frame(
     <>
-      {plan && (
-        <div className="jot">
-          {b.net <= 0
-            ? "حسب خطتك مفيش فائض دلوقتي. عالج عجز الشهر قبل المخاطرة."
-            : b.gap || !p.spending
-              ? "لسه محتاج تراجع احتياطي الطوارئ."
-              : "غطّيت هدف الأمان اللي اخترته. راجع أفقك الزمني ومدى تحمّلك للخسارة."}{" "}
-          <a href="#safety">راجع خطتك</a>
-        </div>
-      )}
       <p>
-        لو هتحتاج الفلوس قريب أو الطوارئ لسه ناقصة، خليك في التدريب. راجع التزاماتك وقدرتك تتحمّل خسارة قبل أي
-        خطوة.
+        {plan && b.net <= 0
+          ? "مفيش فائض شهري. خليك في التدريب لحد ما تغطّي مصاريفك."
+          : plan && (b.gap || !p.spending)
+            ? "راجع احتياطي الطوارئ قبل ما تخاطر بفلوسك."
+            : "لو هتحتاج الفلوس قريب أو مش هتقدر تتحمّل خسارتها، خليك في التدريب."}
+        {plan && (
+          <>
+            {" "}
+            <a href="#safety">راجع خطتك</a>
+          </>
+        )}
       </p>
       <div className="jot">
         <b>أمر افتراضي لسهم بـ ٥٠ جنيه</b>
         {dial("qty", "عدد الأسهم", qty, 1e9, "سهم", 1)}
-        {dial("fee", "مجموع الرسوم المفترضة", fee)}
+        {dial("fee", "رسوم الشراء", fee)}
         <strong>التكلفة {fmt(50 * qty + fee)} ج.م</strong>
         <p>لو بعت بنفس السعر ودفعت نفس الرسوم، هتخسر {fmt(2 * fee)} جنيه.</p>
       </div>
-      <details open>
+    </>,
+    "future",
+    "احسب مستقبلك",
+    <a className="book-link" href="/tools#paper">
+      جرّب أمر افتراضي
+    </a>,
+    <>
+      <details className="definition">
+        <summary>ليه بخسر لو السعر ثابت؟</summary>
+        <p>دفعت رسوم مرة وإنت بتشتري ومرة وإنت بتبيع. اسأل السمسار عن تكلفة العمليتين قبل ما تقرّر.</p>
+        <Reading term="fees" />
+      </details>
+      <details className="definition">
         <summary>تتأكد من السمسار إزاي؟</summary>
         <p>
           طابق اسم الشركة القانوني ورقم الترخيص ونشاط السمسرة مع{" "}
@@ -482,14 +498,9 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
           <a href="https://iinvest.org.eg/" target="_blank" rel="noreferrer">
             توعية المستثمر
           </a>{" "}
-          · مراجعة روابط الهيئة ٢٧ ديسمبر ٢٠٢٦. راجع الشروط الحالية قبل فتح حساب.
+          · راجع الشروط الحالية قبل فتح حساب.
         </small>
       </details>
     </>,
-    "future",
-    "احسب مستقبلك",
-    <a className="book-link" href="/tools#paper">
-      جرّب أمر افتراضي
-    </a>,
   );
 }

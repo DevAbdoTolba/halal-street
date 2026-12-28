@@ -1,3 +1,4 @@
+import { moveScreen } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -234,8 +235,7 @@ export function Challenge({ ledger, commit, id, t }: { id: Lesson; t: Tier } & P
     if (!node) return;
     node.focus({ preventScroll: true });
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (result.ok) window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
-    else if (node.getBoundingClientRect().bottom > window.innerHeight - 88)
+    if (!result.ok && node.getBoundingClientRect().bottom > window.innerHeight - 88)
       node.scrollIntoView({ block: "nearest", behavior: reduced ? "instant" : "smooth" });
   }, [result]);
   const lab = id === "risk" ? "risk-lab" : id;
@@ -254,7 +254,9 @@ export function Challenge({ ledger, commit, id, t }: { id: Lesson; t: Tier } & P
       })
     )
       return;
-    show({ ok: attempt.correct, answer: n, points: attempt.awarded });
+    const reveal = () => show({ ok: attempt.correct, answer: n, points: attempt.awarded });
+    if (attempt.correct) moveScreen(reveal);
+    else reveal();
     track("challenge_attempt", {
       lesson: id,
       tier: t,
@@ -290,11 +292,11 @@ export function Challenge({ ledger, commit, id, t }: { id: Lesson; t: Tier } & P
           )}
         </div>
       </div>
-      <Street id={id} />
       <div className="level-flex">
         <h1>{storyNames[id]}</h1>
         <span className="xp-prize">{passed ? "اتحلّت" : t < count ? "إعادة" : xp[t] + " XP"}</span>
       </div>
+      {!passed && <Street id={id} />}
       {passed ? (
         <div className="won" ref={feedback} tabIndex={-1} role="status">
           <Badge id={id} rank={t + 1} />

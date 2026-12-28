@@ -1,5 +1,6 @@
 "use client";
 
+import { moveScreen } from "@/lib/motion";
 import { useEffect, useState } from "react";
 import { StartupStatus } from "@/components/StartupStatus";
 import dynamic from "next/dynamic";
@@ -66,13 +67,14 @@ const tools = groups.flatMap((group) => [...group.items]);
 export default function ToolsPage() {
   const [hash, setHash] = useState<string | null>(null);
   useEffect(() => {
-    const navigate = () => {
+    const navigate = (event?: HashChangeEvent) => {
       if (location.hash === "#path") {
         location.replace("/#split");
         return;
       }
-      setHash(location.hash.slice(1));
-      window.scrollTo(0, 0);
+      const next = location.hash.slice(1);
+      if (event) moveScreen(() => setHash(next));
+      else setHash(next);
     };
     navigate();
     window.addEventListener("hashchange", navigate);

@@ -10,6 +10,7 @@ import "./notebook.css";
 import "./journey.css";
 import "./training.css";
 import "./adventure.css";
+import "./flow.css";
 
 export const metadata: Metadata = {
   title: "دفتر | Daftar",

@@ -1,6 +1,8 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowRight, BookOpenText } from "lucide-react";
+import { Reading } from "../Reading";
+import { readings } from "@/lib/readings";
 import { GLOSSARY } from "@/lib/glossary";
 import { parseMoney, moneyStep, maxEgp } from "@/lib/money";
 import { chapters, titles, type Lesson } from "@/lib/journey";
@@ -201,8 +203,9 @@ export function Definition({ term }: { term: string }) {
         <BookOpenText size={17} />
         يعني إيه {def.ar}؟
       </summary>
-      <bdi>{def.en}</bdi> · {def.explain.replace(/\[\[\w+:(.*?)\]\]/g, "$1")}{" "}
-      <a href="/tools#glossary">القاموس</a>
+      <p>{def.explain.replace(/\[\[\w+:(.*?)\]\]/g, "$1")}</p>
+      <p>{def.example}</p>
+      {readings[term] ? <Reading term={term} /> : <a href="/tools#glossary">القاموس</a>}
     </details>
   );
 }
@@ -214,6 +217,7 @@ export function Frame({
   next,
   action,
   extra,
+  more,
 }: {
   lesson: Lesson;
   title?: string;
@@ -221,6 +225,7 @@ export function Frame({
   next: string;
   action: () => void;
   extra?: ReactNode;
+  more?: ReactNode;
 }) {
   const chapter = chapters.find((c) => c.lessons.some((id) => id === lesson))!;
   return (
@@ -246,6 +251,7 @@ export function Frame({
           جرّب التحدي
         </a>
       </div>
+      {more}
     </main>
   );
 }

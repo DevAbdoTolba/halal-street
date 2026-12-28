@@ -1,16 +1,23 @@
 import { useState } from "react";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pencil } from "lucide-react";
+import { moveScreen } from "@/lib/motion";
 import { budget, example, type Plan } from "@/lib/journey";
 import { parseMoney } from "@/lib/ledger";
 import { AmountField } from "../NotebookForms";
-import { Choices, Definition, Frame, AmountControl, fmt, money } from "./Controls";
+import { Choices, Definition, Frame, AmountControl, amountsReady, fmt, money } from "./Controls";
 
 const questions = [
-  ["معاك كام تقدر تستخدمهم دلوقتي؟", "السيولة المتاحة للطوارئ، من غير فلوس الإيجار والفواتير المحجوزة."],
-  ["محتاج كام عشان تعدّي الشهر؟", "احسب الأكل والسكن والمواصلات والأقساط وأي التزامات أساسية."],
-  ["وبيدخلك كام تقريبًا؟", "لو دخلك متغيّر جرّب تقدير شهر هادي. ولو مفيش دخل اكتب صفر."],
+  [
+    "لو دخلك وقف، معاك كام؟",
+    "الإيجار قرب ومفيش مرتب جاي. احسب اللي تقدر تسحبه فورًا، من غير أي مبلغ حجزته لفواتير تانية.",
+  ],
+  ["أساسيات الشهر بكام؟", "لو قعدت شهر من غير شغل، هتحتاج كام للإيجار والأكل والمواصلات والعلاج وأي أقساط؟"],
+  [
+    "بيجيلك كام في الشهر؟",
+    "اكتب دخلك بعد الخصومات. لو دخلك بيتغيّر، اختار شهر دخله قليل. ولو مفيش، اكتب صفر.",
+  ],
 ];
-const labels = ["فلوس متاحة", "أساسيات الشهر", "دخل الشهر"];
+const labels = ["المتاح", "أساسيات الشهر", "دخل الشهر"];
 export function SafetyPlan({
   plan,
   latest,
@@ -45,38 +52,48 @@ export function SafetyPlan({
     saving: Math.min(available, saving ?? available),
   };
   const result = budget(draft);
-  function move(n: number) {
-    setStep(n);
-    setError("");
+  const editing = values.every((n) => n != null);
+  function move(n: number, update?: () => void) {
+    moveScreen(() => {
+      update?.();
+      setStep(n);
+      setError("");
+    }, n < step);
   }
-  const answers = values.map(
-    (value, i) =>
-      i !== step &&
-      value !== undefined &&
-      (i < step || values.every((n) => n != null)) && (
-        <button className="answer-line" key={i} onClick={() => move(i)}>
-          {labels[i]}{" "}
-          <span>
-            {money(value)} <Pencil size={14} />
-          </span>
-        </button>
-      ),
-  );
   if (step < 3)
     return (
-      <main className="experiment book-width">
-        <a href="#cover" className="book-link crumb">
-          رجوع للتجربة
-        </a>
-        {answers}
+      <main className="experiment book-width safety-question">
+        <div className="between">
+          {editing || step > 0 ? (
+            <button className="book-link" onClick={() => move(editing ? 3 : step - 1)}>
+              <ArrowRight size={18} /> {editing ? "رجوع للحسبة" : "السابق"}
+            </button>
+          ) : (
+            <a className="book-link" href="#cover">
+              <ArrowRight size={18} /> رجوع للتجربة
+            </a>
+          )}
+          <span className="step-meter">
+            {editing ? (
+              "تعديل " + labels[step]
+            ) : (
+              <>
+                خطوة {step + 1} من 3
+                {[0, 1, 2].map((i) => (
+                  <i key={i} data-filled={i <= step} />
+                ))}
+              </>
+            )}
+          </span>
+        </div>
         <h1>{questions[step][0]}</h1>
         <p>
           {initial && step === 1
-            ? "ده تقدير مصروف 30 يوم من التجربة. عدّله عشان يشمل كل الأساسيات."
+            ? "حسبنا مصروف 30 يوم. ضيف الإيجار والأقساط لو مش داخلين في مصروف اليوم."
             : questions[step][1]}
         </p>
         {!demo && step === 0 && latest !== undefined && (
-          <p>آخر رصيد عندك {money(latest)}. حدّد منه الجزء المتاح بس.</p>
+          <p>آخر رصيد مسجّل {money(latest)}. اختار منه الجزء المتاح.</p>
         )}
         <form
           key={step}
@@ -92,10 +109,11 @@ export function SafetyPlan({
               return;
             }
             const updated = values.map((v, i) => (i === step ? n : v));
-            setValues(updated);
-            if (step !== 0) setSaving(undefined);
             const next = updated.findIndex((v) => v == null);
-            move(next < 0 ? 3 : next);
+            move(next < 0 ? 3 : next, () => {
+              setValues(updated);
+              if (step !== 0 && n !== values[step]) setSaving(undefined);
+            });
           }}
         >
           <AmountField
@@ -104,45 +122,46 @@ export function SafetyPlan({
             error={error}
           />
           <button className="book-action">
-            {step === 2 || values.every((n) => n != null) ? "شوف الحسبة" : "كمّل"} <ArrowLeft />
+            {step === 2 || editing ? "شوف الحسبة" : "كمّل"} <ArrowLeft />
           </button>
         </form>
-        <p className="small-note">الأرقام الشخصية بتفضل على متصفحك. لسه ما حفظناش حاجة.</p>
+        <p className="small-note">أرقامك بتفضل على المتصفح ده.</p>
+        {step === 0 && <Definition term="emergency" />}
       </main>
     );
 
-  const fill = spending ? Math.min(1, cash / (spending * months)) : 0;
+  const target = spending * months;
+  const fill = target ? Math.min(1, cash / target) : 0;
+  const remaining = result.monthsLeft;
+  const duration =
+    remaining === 1
+      ? "شهر"
+      : remaining === 2
+        ? "شهرين"
+        : fmt(remaining ?? 0) + (remaining && remaining <= 10 ? " شهور" : " شهر");
   return (
-    <Frame
-      lesson="safety"
-      title={demo ? "شوف الأمان في المثال" : "درع الأمان بتاعك"}
-      next={demo ? (net <= 0 ? "جرّب لو حصل ظرف" : "جرّب التضخم") : "احفظ الخطة في الدفتر"}
-      action={() => save(draft)}
-      extra={
-        <a className="book-link" href={demo ? "#safety" : "#journey"}>
-          {demo ? "احسبها بفلوسي" : "استكشف من غير حفظ"}
-        </a>
-      }
-    >
-      {answers}
-      <p>
-        {net < 0 ? "ناقصك" : "بيتبقّى لك"} <b>{money(Math.abs(net))}</b> في الشهر.
-        {result.days != null
-          ? " الفلوس المتاحة تكفّيك حوالي " + fmt(result.days) + " يوم بحساب الشهر 30 يوم."
-          : " دخل مصاريفك عشان نحسب مدة التغطية."}
-      </p>
-      <Choices
-        label="هدف الطوارئ"
-        options={[
-          [1, "شهر"],
-          [3, "٣ شهور"],
-          [6, "٦ شهور"],
-          [9, "٩ شهور"],
-        ]}
-        selected={months}
-        change={setMonths}
-      />
-      <div className="jot envelope">
+    <main className="experiment book-width safety-result">
+      <a className="book-link crumb" href="#journey">
+        <ArrowRight /> رحلتي / درع الأمان {demo && "· مثال"}
+      </a>
+      <div className="envelope">
+        <div>
+          <h1>لو دخلك وقف النهارده</h1>
+          <div className="coverage">
+            {result.days == null ? (
+              <button className="book-link" onClick={() => move(1)}>
+                حدّد مصاريفك عشان نحسب المدّة
+              </button>
+            ) : (
+              <>
+                فلوسك تكفّيك{" "}
+                <strong>
+                  <bdi dir="ltr">{fmt(result.days)}</bdi> يوم
+                </strong>
+              </>
+            )}
+          </div>
+        </div>
         <svg viewBox="0 0 150 130" aria-hidden="true">
           <path d="M5 54L75 5l70 49v67H5Z" fill="#d6ab54" stroke="#164c3d" strokeWidth="3" />
           <rect
@@ -163,39 +182,130 @@ export function SafetyPlan({
             strokeWidth="3"
           />
         </svg>
-        <div>
-          <strong>
-            {result.gap ? "فاضل " + money(result.gap) : spending ? "غطّيت الهدف" : "مفيش مصاريف مسجّلة"}
-          </strong>
-          {result.gap > 0 && (
-            <p>
-              {result.monthsLeft
-                ? "هتكمّل المبلغ في " + result.monthsLeft + " شهر لو فضلت على نفس الخطة."
-                : "لسه مفيش مبلغ شهري للطوارئ. تقدر تجرّب تغيير المصاريف."}
-            </p>
-          )}
-          <progress aria-label="نسبة تغطية الطوارئ" max={1} value={fill} />
-        </div>
       </div>
-      {available > 0 && result.gap > 0 && (
-        <AmountControl
-          label="تحط كام للطوارئ كل شهر؟"
-          min={0}
-          max={available / 100}
-          step={0.01}
-          value={draft.saving / 100}
-          onChange={(n) => setSaving(Math.round(n * 100))}
-        />
+      <div className="safety-amounts" role="group" aria-label="عدّل أرقامك بالجنيه">
+        {values.map((n, i) => (
+          <button
+            key={i}
+            className="answer-line"
+            onClick={() => move(i)}
+            aria-label={"تعديل " + labels[i] + "، " + money(n ?? 0)}
+          >
+            <span>
+              {labels[i]} <Pencil size={12} />
+            </span>
+            <bdi
+              dir="ltr"
+              style={{ fontSize: "clamp(10px, " + 146 / fmt((n ?? 0) / 100).length + "cqw, 19px)" }}
+            >
+              {fmt((n ?? 0) / 100)}
+            </bdi>
+          </button>
+        ))}
+      </div>
+      {target > 0 && (
+        <section className="safety-goal">
+          <div className="between">
+            <h2>تحب تأمّن كام شهر؟</h2>
+            <b>{money(target)}</b>
+          </div>
+          <Choices
+            label="هدف الطوارئ"
+            options={[
+              [1, "شهر"],
+              [3, "٣ شهور"],
+              [6, "٦ شهور"],
+              [9, "٩ شهور"],
+            ]}
+            selected={months}
+            change={setMonths}
+          />
+          <div
+            className="goal-track"
+            role="progressbar"
+            aria-label="نسبة تغطية الطوارئ"
+            aria-valuenow={Math.floor(fill * 100)}
+          >
+            <i style={{ transform: "scaleX(" + fill + ")" }} />
+          </div>
+          <div className="goal-status" aria-live="polite" aria-atomic="true">
+            <b>{result.gap ? "فاضل " + money(result.gap) : "غطّيت الهدف"}</b>
+            <span>
+              {!result.gap
+                ? cash === target
+                  ? "المبلغ مظبوط"
+                  : "زيادة " + money(cash - target)
+                : remaining
+                  ? "هتوصله في " + duration
+                  : available
+                    ? "اختار مبلغ تحوّشه"
+                    : "مفيش فائض شهري حاليًا"}
+            </span>
+          </div>
+        </section>
+      )}
+      {available > 0 && target > 0 ? (
+        <details className="definition saving-edit">
+          <summary>
+            فائض الشهر {money(available)} ·{" "}
+            {draft.saving === available ? "عدّل التحويش" : "تحوّش " + money(draft.saving)} <Pencil size={14} />
+          </summary>
+          <AmountControl
+            label="أقصى مبلغ كل شهر"
+            min={0}
+            max={available / 100}
+            step={0.01}
+            value={draft.saving / 100}
+            onChange={(n) => setSaving(Math.round(n * 100))}
+          />
+          <p>
+            {result.gap
+              ? "المطلوب الشهر ده " + money(result.emergency) + "، والباقي " + money(result.available) + "."
+              : "غطّيت الهدف، فمش محتاج تحوّش للطوارئ الشهر ده."}
+          </p>
+        </details>
+      ) : (
+        <p className="safety-net">
+          {net < 0 ? "ناقصك" : "بيتبقّى لك"} <b>{money(Math.abs(net))}</b> شهريًا بعد الأساسيات
+        </p>
       )}
       <p className="small-note">
         {demo
-          ? "مثال للتجربة بس، مش هيتسجّل في رصيدك."
+          ? "مثال للتجربة، مش هيغيّر رصيدك."
           : latest == null
-            ? "هنحفظ المبلغ المتاح كأول رصيد، والمصاريف والدخل كتقديرات منفصلة."
+            ? "المبلغ المتاح هيتسجّل كأول رصيد في دفترك."
             : "تعديل الخطة مش بيغيّر سجل رصيدك."}
       </p>
+      <div className="lesson-actions">
+        <button
+          className="book-action"
+          onClick={(e) => {
+            if (amountsReady(e.currentTarget)) save(draft);
+          }}
+        >
+          {demo ? (net <= 0 ? "جرّب لو حصل ظرف" : "جرّب التضخم") : "احفظ الخطة في الدفتر"}{" "}
+          <ArrowLeft size={20} />
+        </button>
+        <a className="book-link" href={demo ? "#safety" : "#journey"}>
+          {demo ? "احسبها بفلوسي" : "استكشف من غير حفظ"}
+        </a>
+        <a className="book-link" href="#challenge/safety">
+          جرّب التحدي
+        </a>
+      </div>
       <Definition term="emergency" />
-    </Frame>
+      <details className="definition">
+        <summary>حسبناها إزاي؟</summary>
+        <p>
+          بنقسم الفلوس المتاحة على مصاريف الشهر الأساسية ونضرب في 30. بنعرض الأيام الكاملة بس، على أساس إن
+          مصاريفك ثابتة.
+        </p>
+        <p>
+          الهدف هو تكلفة الشهور اللي اخترتها. لو لسه فيه فرق، بنحسب المدة على أساس إنك هتحوّش من اللي بيتبقّى كل
+          شهر، لحد ما تغطّيه.
+        </p>
+      </details>
+    </main>
   );
 }
 

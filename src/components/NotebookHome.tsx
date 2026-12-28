@@ -1,5 +1,6 @@
 "use client";
 
+import { moveScreen } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
 import { StartupStatus } from "./StartupStatus";
 import Image from "next/image";
@@ -269,10 +270,14 @@ export function NotebookHome() {
   const raw = useRef<string | null>(null);
 
   useEffect(() => {
-    function navigate() {
-      setPage(location.hash.slice(1) || "home");
-      setPanel(location.hash === "#settings" ? "settings" : null);
-      window.scrollTo(0, 0);
+    function navigate(event?: HashChangeEvent) {
+      const page = location.hash.slice(1) || "home";
+      const render = () => {
+        setPage(page);
+        setPanel(page === "settings" ? "settings" : null);
+      };
+      if (event) moveScreen(render);
+      else render();
     }
     function load() {
       try {

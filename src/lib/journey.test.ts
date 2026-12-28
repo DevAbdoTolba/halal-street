@@ -129,3 +129,14 @@ test("monthly replay rebases an arbitrary window, excludes future lows and shows
   assert.equal(replay(series, 1000, 2)!.amount.toFixed(2), "972.40");
   assert.equal(replay(series, 1000, 12)!.amount.toFixed(2), "1234.01");
 });
+
+test("a longer safety target changes the gap, never today's coverage", () => {
+  const plan = { ...example, cash: 2400000, spending: 900000, income: 1500000, saving: 600000 };
+  for (const [months, gap, wait] of [[1, 0, 0], [3, 300000, 1], [6, 3000000, 5], [9, 5700000, 10]]) {
+    const result = budget({ ...plan, months });
+    assert.equal(result.days, 80);
+    assert.equal(result.gap, gap);
+    assert.equal(result.monthsLeft, wait);
+    assert.equal(result.emergency, Math.min(gap, plan.saving));
+  }
+});
