@@ -171,7 +171,7 @@ export function PaperTrade({ stocks, ticker = "", scene = "" }: Props) {
           </span>
         )}
         {view === "account" ? (
-          <a href="#paper">السوق التدريبي</a>
+          <a href="#screener">السوق التدريبي</a>
         ) : (
           <a href={base + (selling ? "/account-sell" : "/account")}>
             <Wallet size={18} />
@@ -345,6 +345,7 @@ export function PaperTrade({ stocks, ticker = "", scene = "" }: Props) {
             <NotebookLink href="/#risk" className="book-action">
               إزاي أقلّل الخسارة؟ <ArrowLeft size={20} />
             </NotebookLink>
+            <a className="book-link" href="#screener">شوف رصيدك في السوق</a>
             <a className="train-again" href={base}>
               عملية تانية
             </a>

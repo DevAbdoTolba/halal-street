@@ -4,7 +4,7 @@
 
 The calendar at `/#cover` starts with an example. `/#try` continues with hypothetical amounts. `/#safety` asks for personal inputs one at a time. The first explicit plan save creates a check-in only if the ledger is empty. Later edits change the estimate without rewriting the balance. A higher balance does not automatically become emergency cash. A lower balance caps the amount counted as immediately available.
 
-The local key stays `daftar-balances-v1`. The version 2 payload includes the original entries and goal, the budget, last suggested lesson, completed lessons, skipped suggestions, completed scenario inputs and illustration choice. Version 1 imports start with blank progress. The next save writes version 2. A JSON export contains sensitive personal details in plain text. Server portfolio data and practice balances stay separate. Use a different browser profile for demos. The preview has its own browser storage.
+The local key stays `daftar-balances-v1`. The version 3 payload includes the original entries and goal, the budget, last suggested lesson, explored lessons, skipped suggestions, completed scenario inputs and illustration choice. Version 1 imports start with blank progress. Version 2 keeps explored lessons. Version 3 adds per-story attempts and validated answers. The next successful save upgrades the payload. A JSON export contains sensitive personal details in plain text. Server portfolio data and practice balances stay separate. Use a different browser profile for demos. The preview has its own browser storage.
 
 ## Review the journey
 
@@ -18,8 +18,22 @@ The local key stays `daftar-balances-v1`. The version 2 payload includes the ori
 | `/tools#paper/EGAL` | Edit quantity, review the split, tap the price-drop row, then go back. Verify the quantity remains and no trade is submitted. Confirm a practice trade only in a test account. Practice orders use the stored quote without fees. No order reaches a broker. |
 | `/tools#time` | The bundled EGAL series rebased to EGP 1,000 in December 2025 reaches 972.40 in February 2026 and 1,234.01 in December 2026. These are fixture checks, not independently verified prices. |
 | `/#invest`, `/#future` | Check the broker register, simulated fees, zero and negative return, delayed start and inflation. The advanced distribution tool at `/tools#retire` starts with no selected companies. |
-| `/#risk`, `/#split` | A 50% loss takes a 100% gain to recover. Compare cash with correlated company losses. Allocate only the surplus after emergency funding. The old `/tools#path` address opens this planner. |
+| `/#risk-lab`, `/#split` | A 50% loss takes a 100% gain to recover. Compare cash with correlated company losses. Allocate only the surplus after emergency funding. The old `/tools#path` address opens this planner. |
 | `/#home`, `/#journey` | Add two dated check-ins, set a goal, skip a suggestion, reload, export, and restore in a fresh browser. Test keyboard input, reduced motion, dark mode, and a narrow phone. |
+
+## Story challenges
+
+- Open `/#journey`, then `/#challenge/future/0`. EGP 20,000 a month lasts 150 months. EGP 15,000 lasts all 180. Try the second tier with EGP 7,000 and 10% annual inflation. Try the same amount on gold with EGP 500,000 protected. It falls short.
+- Each correct solution earns 50, 75 or 125 XP once per story and tier. Hints, trades and visiting a calculator earn nothing. Repeat after reloading. All 13 stories total 3,250 XP. Progress and ranks are personal and local. `/#badges` shows the highest medal earned in each story.
+- At `/#risk` choose a split, see the shock and compare the cost of fixing the bike. At `/#risk-lab` change the loss from 43% to 71% and verify that the controls stay put.
+- Reveal a different skyline with seven sun taps. Five folded-corner taps reveal the inflation example. Starting with exactly EGP 1 reveals a coin. Solve one challenge from each chapter for the special stamp.
+
+## Market and account history
+
+- Migration `007_valuations.sql` creates owner-scoped observations. `GET /api/valuations?account=paper` and `?account=real` return up to six months of observations for the current viewer and cached daily closes. Paper reset clears that account’s observations. A holding without a price suppresses a new valuation.
+- The line joins successive recorded values. Equal totals immediately after a practice buy are expected. The simulated day's change requires fresh observations on adjacent Cairo calendar days. Changes in manually recorded holdings include additions and withdrawals.
+- In `/tools#screener` check the eye control, account switch, and EGAL lookup. The sparkline uses actual cached or bundled closes. For companies without a series the dot shows the quote inside its reported 52-week range, when available.
+- On the preview without a database connection the server data is in memory. Keep real holdings out of a shared demo. Use a persistent database for deployment.
 
 ## Practice trading
 

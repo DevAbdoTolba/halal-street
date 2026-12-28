@@ -53,7 +53,7 @@ export function Money({ value, live = false }: { value: number; live?: boolean }
   );
 }
 
-function mark(sector: string): LucideIcon {
+export function mark(sector: string): LucideIcon {
   if (sector.includes("بنوك")) return Landmark;
   if (sector.includes("صحية")) return HeartPulse;
   if (sector.includes("تكنولوجيا")) return RadioTower;

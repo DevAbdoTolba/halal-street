@@ -3,7 +3,7 @@ import { ArrowLeft, Pencil } from "lucide-react";
 import { budget, example, type Plan } from "@/lib/journey";
 import { parseMoney } from "@/lib/ledger";
 import { AmountField } from "../NotebookForms";
-import { Choices, Definition, Frame, Slider, fmt, money } from "./Controls";
+import { Choices, Definition, Frame, AmountControl, fmt, money } from "./Controls";
 
 const questions = [
   ["معاك كام تقدر تستخدمهم دلوقتي؟", "السيولة المتاحة للطوارئ، من غير فلوس الإيجار والفواتير المحجوزة."],
@@ -164,7 +164,7 @@ export function SafetyPlan({
         </div>
       </div>
       {available > 0 && result.gap > 0 && (
-        <Slider
+        <AmountControl
           label="تحط كام للطوارئ كل شهر؟"
           min={0}
           max={available / 100}
@@ -233,7 +233,7 @@ export function Split({
       {!b.available && <p>مفيش فائض للتقسيم دلوقتي. النسب هتطبّق لما يتوفّر فائض.</p>}
       {rows.map(([key, label]) => (
         <div key={key}>
-          <Slider
+          <AmountControl
             label={label + " · " + money(b[key])}
             min={0}
             max={Math.min(

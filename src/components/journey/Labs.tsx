@@ -11,7 +11,7 @@ import {
 } from "@/lib/journey";
 import type { Ledger } from "@/lib/ledger";
 import { screenRatios, limits } from "@/lib/criteria";
-import { Choices, Count, Definition, Frame, Slider, fmt, money } from "./Controls";
+import { Choices, Count, Definition, Frame, AmountControl, fmt, money } from "./Controls";
 import { Storefront } from "./Storefront";
 
 type Values = Record<string, number>;
@@ -26,7 +26,7 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
     Math.max(min, Math.min(max, Math.round(data[key] ?? initial)));
   const set = (key: string) => (value: number) => update((prev) => ({ ...prev, [key]: value }));
   const dial = (key: string, label: string, value: number, max: number, unit = "ج.م", min = 0) => (
-    <Slider label={label} value={value} min={min} max={max} onChange={set(key)} unit={unit} />
+    <AmountControl label={label} value={value} min={min} max={max} onChange={set(key)} unit={unit} />
   );
   const frame = (content: ReactNode, to: string, next: string, extra?: ReactNode) => (
     <Frame lesson={id} next={next} action={() => finish(to, data)} extra={extra}>
@@ -287,17 +287,13 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
             مع شركات تانية<b>{fmt(r.diversified)} ج.م</b>
           </div>
           <progress max={10000} value={r.diversified} aria-label="مع شركات تانية" />
-          <p>السهم محتاج يطلع {fmt(r.recovery)}٪ عشان يرجع لسعره الأول.</p>
+          <div className="between">الصعود المطلوب للتعويض<b>{fmt(r.recovery)}٪</b></div>
         </div>
         {dial("loss", "خسارة السهم", loss, 90, "٪")}
         {dial("share", "نصيب الشركة من فلوسك", share, 100, "٪")}
         {dial("other", "خسارة باقي الشركات", other, 90, "٪")}
         {dial("bill", "مصاريف مفاجئة", bill, 10000)}
-        <p>
-          في حالة السهم مع كاش، بعد الاحتياطي هتحتاج تسيّل أو تدبّر{" "}
-          {fmt(Math.max(0, bill - 100 * (100 - share)))} جنيه. التنويع بيقلّل أثر شركة واحدة، لكن السوق كله
-          ممكن ينزل.
-        </p>
+        <div className="jot between">الناقص بعد الاحتياطي<b>{fmt(Math.max(0,bill-100*(100-share)))} ج.م</b></div>
         <details className="definition">
           <summary>لو خسرت النص، زيادة ٥٠٪ ترجعك لنفس المبلغ؟</summary>
           <Choices

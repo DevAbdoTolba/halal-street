@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { HistoryFile, HistoryPoint, Stock } from "@/lib/types";
 import { replay, SERIES, seriesValue } from "@/lib/history-math";
 import { eligible } from "@/lib/criteria";
-import { Slider, fmt } from "./Controls";
+import { AmountControl, fmt } from "./Controls";
 
 export function TimeMachine({
   history,
@@ -77,11 +77,24 @@ export function TimeMachine({
               </select>
             </label>
           </div>
-          <Slider label="مبلغ البداية" value={capital} min={1} max={100000} onChange={invest} />
+          <AmountControl label="مبلغ البداية" value={capital} min={1} max={100000} onChange={invest} />
           <details className="definition">
             <summary>جرّب تأثير الرسوم والتضخم</summary>
-            <Slider label="رسوم شراء مرة واحدة" unit="%" step={0.1} value={fee} max={5} onChange={setFee} />
-            <Slider label="تضخم سنوي مفترض" unit="%" value={inflation} max={50} onChange={setInflation} />
+            <AmountControl
+              label="رسوم شراء مرة واحدة"
+              unit="%"
+              step={0.1}
+              value={fee}
+              max={5}
+              onChange={setFee}
+            />
+            <AmountControl
+              label="تضخم سنوي مفترض"
+              unit="%"
+              value={inflation}
+              max={50}
+              onChange={setInflation}
+            />
           </details>
         </div>
         <div className="jot">
@@ -111,7 +124,8 @@ export function TimeMachine({
             <circle cx={x(cursor - start)} cy={y(amount)} r="7" fill="var(--ochre)" />
           </svg>
           <div dir="ltr">
-            <Slider
+            <AmountControl
+              scrub
               label="شهر من البداية"
               value={cursor - start}
               max={last - start}

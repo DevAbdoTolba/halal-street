@@ -1,3 +1,4 @@
+import { snapshot } from "@/lib/valuations";
 import { normalizeTicker, parseFinite } from "@/lib/portfolio";
 import { loadPaper, resetPaper, tradePaper } from "@/lib/paper";
 import { ensureReady } from "@/lib/ready";
@@ -10,7 +11,10 @@ export async function GET(request: Request) {
   const identity = await requireViewer(request);
   if (identity instanceof Response) return identity;
   await ensureReady();
-  return privateJson(await loadPaper(ownerKey(identity)));
+  const owner = ownerKey(identity);
+  const paper = await loadPaper(owner);
+  await snapshot(owner, "paper", "initial");
+  return privateJson(paper);
 }
 
 export async function POST(request: Request) {
@@ -25,7 +29,11 @@ export async function POST(request: Request) {
     expectedPrice?: number;
   } | null;
   const owner = ownerKey(identity);
-  if (body?.action === "reset") return privateJson(await resetPaper(owner));
+  if (body?.action === "reset") {
+    const paper = await resetPaper(owner);
+    await snapshot(owner, "paper", "reset");
+    return privateJson(paper);
+  }
 
   const ticker = normalizeTicker(body?.ticker);
   const shares = parseFinite(body?.shares);
@@ -33,5 +41,6 @@ export async function POST(request: Request) {
   if (!ticker || shares == null || !side) return jsonError("بيانات الصفقة غير مكتملة", 400);
   const error = await tradePaper(owner, ticker, side, shares, body?.expectedPrice);
   if (error) return jsonError(error, 400);
+  await snapshot(owner, "paper", "change");
   return privateJson(await loadPaper(owner));
 }

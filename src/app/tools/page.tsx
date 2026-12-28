@@ -89,7 +89,7 @@ export default function ToolsPage() {
       />
       {hash === null ? <StartupStatus label="بنفتح الأدوات…" /> : tool ? (
         <>
-          {route !== "paper" && (
+          {route !== "paper" && route !== "screener" && (
             <div className="tool-back book-width">
               <a className="book-link" href="#all">
                 <ArrowRight />

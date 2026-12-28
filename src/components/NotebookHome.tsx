@@ -376,7 +376,7 @@ export function NotebookHome() {
           )}
         </main>
       ) : (page === "home" || page === "settings") &&
-        (ledger.entries.length || ledger.journey.done.length || ledger.journey.active) ? (
+        (ledger.entries.length || ledger.journey.done.length || Object.keys(ledger.mastery).length || ledger.journey.active) ? (
         <Overview ledger={ledger} open={setPanel} commit={commit} />
       ) : (
         <JourneyPage key={page} page={page} ledger={ledger} commit={commit} />

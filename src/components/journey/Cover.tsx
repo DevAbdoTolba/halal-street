@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowLeft, Coins, Wallet, RotateCcw } from "lucide-react";
-import { Count, Slider, fmt } from "./Controls";
+import { Count, AmountControl, fmt } from "./Controls";
 
 export function Calendar({
   days,
@@ -125,7 +125,7 @@ export function Cover({
       />
       <div className="discovery-controls">
         <div className="between">
-          <p>حرّك المؤشّر وشوف الأيام بتتغيّر إزاي.</p>
+          <p>جرّب تقلّل مصروف اليوم لـ 120 جنيه.</p>
           {(cash !== 3000 || daily !== 150) && (
             <button
               className="reset"
@@ -139,8 +139,15 @@ export function Cover({
             </button>
           )}
         </div>
-        <Slider label="معاك" icon={<Wallet />} value={cash} onChange={setCash} max={10000} />
-        <Slider label="بتصرف في اليوم" icon={<Coins />} value={daily} onChange={setDaily} min={1} max={400} />
+        <AmountControl label="معاك" icon={<Wallet />} value={cash} onChange={setCash} max={10000} />
+        <AmountControl
+          label="بتصرف في اليوم"
+          icon={<Coins />}
+          value={daily}
+          onChange={setDaily}
+          min={1}
+          max={400}
+        />
         <button className="book-action" onClick={() => start(cash, daily, true)}>
           احسبها بفلوسي <ArrowLeft />
         </button>

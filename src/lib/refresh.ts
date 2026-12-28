@@ -1,3 +1,4 @@
+import {snapshot} from "./valuations";
 import { sql } from "./db";
 import { refreshMarketCache } from "./ohlc";
 import { ensureReady } from "./ready";
@@ -86,6 +87,8 @@ async function runRefresh(trigger: RefreshTrigger): Promise<RefreshStatus> {
   const skipped: string[] = [];
   const failed: string[] = [];
   let updated = 0;
+  const fresh:string[]=[];
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo"}).format(new Date());
   let latestSession: string | null = null;
 
   await mapPool(rows, 5, async (row) => {
@@ -105,6 +108,7 @@ async function runRefresh(trigger: RefreshTrigger): Promise<RefreshStatus> {
         JSON.stringify(next),
       ]);
       updated += 1;
+      if(quote.sessionDate===today)fresh.push(row.ticker);
       if (quote.sessionDate && (!latestSession || quote.sessionDate > latestSession)) {
         latestSession = quote.sessionDate;
       }
@@ -152,6 +156,7 @@ async function runRefresh(trigger: RefreshTrigger): Promise<RefreshStatus> {
   } catch (error) {
     console.error("ohlc cache", error instanceof Error ? error.message : "failed");
   }
+  if(updated)await snapshot(null,null,"refresh",fresh);
   return getRefreshStatus();
 }
 

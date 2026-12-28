@@ -1,4 +1,4 @@
-// Plan amounts use piastres. Lesson sliders use the units shown beside each control.
+// Plan amounts use piastres. Lesson controls use the units shown beside each control.
 export type Plan = {
   cash: number;
   spending: number;

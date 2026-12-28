@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 
 export const EVENT_NAMES = [
   "disclaimer_accepted",
-  "lesson_open", "lesson_interact", "lesson_complete", "journey_return",
+  "challenge_attempt", "lesson_open", "lesson_interact", "lesson_complete", "journey_return",
   "path_step",
   "path_completed",
   "screener_filter",

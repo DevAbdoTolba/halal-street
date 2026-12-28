@@ -11,7 +11,8 @@ import { Library } from "@/components/Library";
 import { MarketDesk } from "@/components/MarketDesk";
 import { PaperTrade } from "@/components/PaperTrade";
 import { TimeMachine } from "./journey/TimeMachine";
-import { Companies, CompanyStory } from "./journey/Company";
+import {MarketHome} from "./MarketHome";
+import { CompanyStory } from "./journey/Company";
 import { limits } from "@/lib/criteria";
 import { Purify, Retire } from "@/components/PlanFlows";
 import { Zakat } from "@/components/ZakatFlow";
@@ -114,6 +115,7 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
   }
 
   useEffect(() => {
+    if(tool!=="screener")setStockView("beginner");
     if (pledge) trackPageview("/" + tool);
   }, [tool, pledge]);
 
@@ -369,12 +371,12 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
       <main className="main">
         {tab === "paper" ? (
           <PaperTrade stocks={stocks} ticker={ticker} scene={scene} />
-        ) : info}
+        ) : tab==="screener" && stockView==="beginner"?null:info}
 
         {tab === "time" && <TimeMachine history={history} stocks={stocks}/>}
         {tab === "glossary" && <Glossary />}
 
-        {tab === "screener" && (
+        {tab === "screener" && stockView!=="beginner" && (
           <div className="page-head">
             <div>
               <NotebookLink className="book-link" href="/#shop">يعني إيه سهم؟</NotebookLink>
@@ -382,8 +384,8 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
             </div>
           </div>
         )}
-        {tab === "screener" && (
-          stockView==="beginner" ? <button className="book-link" onClick={()=>setStockView("table")}>جدول الأسهم والفحص المتقدّم ←</button> :
+        {tab === "screener" && stockView!=="beginner" && (
+
           <div className="segment" style={{ marginBottom: 12 }}>
             <button className="quiet" type="button" onClick={()=>setStockView("beginner")}>ابدأ هنا</button>
             <button className={stockView === "table" ? "on" : ""} type="button" onClick={() => { track("screener_filter", { view: "table" }); setStockView("table"); }}>
@@ -397,7 +399,7 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
             </button>
           </div>
         )}
-        {tab === "screener" && stockView === "beginner" && <Companies stocks={stocks} select={stock=>{setDrawerAdd(false);setSelected(stock);track("screener_filter",{view:"company"})}}/>}
+        {tab === "screener" && stockView === "beginner" && <MarketHome dates={history.monthly_points} label={lastUpdatedLabel} advance={()=>setStockView("table")} portfolio={portfolio} error={portfolioError} stocks={stocks} select={stock=>{setDrawerAdd(false);setSelected(stock);track("screener_filter",{view:"company"})}}/>}
         {tab === "screener" && stockView === "history" && <HistoryView history={history} />}
         {tab === "screener" && stockView === "sectors" && (
           <SectorMap
@@ -564,7 +566,7 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
             {info}
             {disclosure}
           </details>
-        ) : disclosure}
+        ) : tab==="screener" && stockView==="beginner"? <details><summary>الأسعار والمصادر وإخلاء المسؤولية</summary>{info}{disclosure}</details> : disclosure}
       </footer>
       {reviewPledge && (
         <LegalGate
@@ -898,9 +900,11 @@ function StockDrawer({
         </div>
         <WeekRange low={f.week_52_low} high={f.week_52_high} price={f.price_egp} />
         </details>
-        <div className="actions">
-          <button className="primary" type="button" onClick={() => setAdding(true)}>
-            إضافة للمحفظة
+        <details className="group" open={startAdding || undefined}>
+          <summary>تسجيل حيازة وأدوات السهم</summary>
+          <div className="actions">
+          <button className="ghost" type="button" onClick={() => setAdding(true)}>
+            تسجيل حيازة فعلية
           </button>
           <button className="ghost" type="button" onClick={onPurify}>
             حساب التطهير
@@ -951,6 +955,7 @@ function StockDrawer({
         <button className="ghost" type="button" onClick={() => void onNote(noteText)}>
           حفظ الملاحظة
         </button>
+        </details>
         <details className="group" style={{ marginTop: 14 }}>
           <summary>التقييم وملاحظات البيانات</summary>
           <p className="hint">{stock.valuation_summary_ar}</p>

@@ -29,7 +29,8 @@ export function Count({ value }: { value: number }) {
   return <bdi dir="ltr">{fmt(shown)}</bdi>;
 }
 
-export function Slider({
+export function AmountControl({
+  scrub = false,
   label,
   value,
   onChange,
@@ -39,6 +40,7 @@ export function Slider({
   unit = "ج.م",
   icon,
 }: {
+  scrub?: boolean;
   label: string;
   value: number;
   onChange: (n: number) => void;
@@ -56,46 +58,84 @@ export function Slider({
     const n = (amount / 100) * (v.startsWith("-") ? -1 : 1);
     if (n >= min && n <= max && (step < 1 || Number.isInteger(n))) onChange(n);
   }
+  const jump =
+    step < 1 && max <= 10
+      ? step
+      : max >= 50000
+        ? 500
+        : max >= 5000
+          ? 100
+          : max >= 400
+            ? 10
+            : max > 80 && unit === "٪"
+              ? 5
+              : 1;
+  const adjust = (delta: number) =>
+    onChange(Math.min(max, Math.max(min, Math.round((value + delta) * 100) / 100)));
   return (
-    <div className="dial">
+    <div className={scrub ? "dial" : "dial step-dial"}>
       <div className="between">
         <span>
           {icon}
           {label}
         </span>
-        <span className="dial-value">
-          <input
-            aria-label={label + " بالأرقام"}
-            dir="ltr"
-            inputMode={min < 0 ? "text" : "decimal"}
-            value={text ?? fmt(value)}
-            disabled={max === min}
-            style={{ width: Math.max(2, (text ?? fmt(value)).length + 0.55) + "ch" }}
-            onFocus={(e) => {
-              setText(String(value));
-              e.target.select();
-            }}
-            onBlur={() => setText(null)}
-            onChange={(e) => edit(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-            }}
-          />
-          {unit}
+        <span className="dial-controls">
+          {!scrub && (
+            <button
+              type="button"
+              aria-label={"زوّد " + label}
+              disabled={value >= max}
+              onClick={() => adjust(jump)}
+            >
+              +
+            </button>
+          )}
+          <span className="dial-value">
+            <input
+              aria-label={label + " بالأرقام"}
+              dir="ltr"
+              inputMode={min < 0 ? "text" : "decimal"}
+              value={text ?? fmt(value)}
+              disabled={max === min}
+              style={{ width: Math.max(2, (text ?? fmt(value)).length + 0.55) + "ch" }}
+              onFocus={(e) => {
+                setText(String(value));
+                e.target.select();
+              }}
+              onBlur={() => setText(null)}
+              onChange={(e) => edit(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+            />
+            {unit}
+          </span>
+          {!scrub && (
+            <button
+              type="button"
+              aria-label={"قلّل " + label}
+              disabled={value <= min}
+              onClick={() => adjust(-jump)}
+            >
+              −
+            </button>
+          )}
         </span>
       </div>
-      <input
-        type="range"
-        aria-label={label}
-        aria-valuetext={fmt(value) + " " + unit}
-        disabled={max === min}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        style={{ backgroundSize: ((value - min) / (max - min || 1)) * 100 + "% 7px,100% 7px" }}
-      />
+      {scrub && (
+        <input
+          type="range"
+          aria-label={label}
+          aria-valuetext={fmt(value) + " " + unit}
+          disabled={max === min}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          style={{ backgroundSize: ((value - min) / (max - min || 1)) * 100 + "% 7px,100% 7px" }}
+        />
+      )}
     </div>
   );
 }
@@ -167,6 +207,9 @@ export function Frame({
           <ArrowLeft size={20} />
         </button>
         {extra}
+        <a className="book-link" href={"#challenge/" + lesson}>
+          جرّب التحدي
+        </a>
       </div>
     </main>
   );
