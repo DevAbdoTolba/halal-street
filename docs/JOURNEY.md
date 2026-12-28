@@ -6,11 +6,13 @@ The calendar at `/#cover` starts with an example. `/#try` continues with hypothe
 
 The local key stays `daftar-balances-v1`. The version 3 payload includes the original entries and goal, the budget, last suggested lesson, explored lessons, skipped suggestions, completed scenario inputs and illustration choice. Version 1 imports start with blank progress. Version 2 keeps explored lessons. Version 3 adds per-story attempts and validated answers. The next successful save upgrades the payload. A JSON export contains sensitive personal details in plain text. Server portfolio data and practice balances stay separate. Use a different browser profile for demos. The preview has its own browser storage.
 
+Money inputs accept up to two decimal places, including Arabic and Persian digits. The notebook stores up to 999,999,999,999 piastres per field. The calendar requires positive daily spending and keeps the 30-day estimate within that same range. A new personal plan can review the edited calendar amounts before saving. Existing balances and plans take priority.
+
 ## Review the journey
 
 | Entry point | Check |
 | --- | --- |
-| `/#cover` | Change daily spending from 150 to 120 with 3,000 available. Days rise from 20 to 25. Continue with the example and confirm the ledger stays empty. |
+| `/#cover` | Change daily spending from 500 to 400 with 30,000 available. Days rise from 60 to 75. Try 125,000.50 and 625.25, then check that the 199 full days and monthly cost of 18,757.50 survive a reload. Continue with the example and confirm the ledger stays empty. |
 | `/#safety` | Enter 3,000 available, 4,500 monthly essentials and 6,000 income. A one-month reserve needs another 1,500. Set income to zero and follow the unexpected-expense path. |
 | `/#shock`, `/#inflation`, `/#gold` | Vary the bill, inflation and resale spread. Check that none creates a balance entry. Gold ownership and resale in the example refer to physical gold. |
 | `/#shop`, `/#profits`, `/#price` | Five of 100 shares with 10,000 sales, 8,000 costs and half of profit paid out yield 50. Raise costs above sales and check that dividends vanish. Change share price without changing operating profit. |

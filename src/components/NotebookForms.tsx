@@ -27,10 +27,13 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
 
 export function AmountField({ initial, label, error }: { initial?: number; label: string; error: string }) {
   const feedback = useId();
+  const [length, setLength] = useState(initial == null ? 0 : String(initial / 100).length);
   return (
     <>
       <div className="amount-box">
         <input name="amount" aria-label={label} autoComplete="off" inputMode="decimal" dir="ltr"
+          onChange={event => setLength(event.currentTarget.value.length)}
+          style={{ "--amount-width": Math.max(1, length * 0.68) } as React.CSSProperties}
           placeholder="0.00" defaultValue={initial == null ? "" : initial / 100}
           aria-invalid={!!error} aria-describedby={error ? feedback : undefined} />
         <span>ج.م</span>

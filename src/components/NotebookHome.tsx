@@ -35,9 +35,10 @@ type Panel = "new" | "goal" | "settings" | Entry;
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 function Money({ amount }: { amount: number }) {
+  const formatted = number.format(amount / 100);
   return (
-    <span className="egp">
-      <bdi dir="ltr">{number.format(amount / 100)}</bdi> <small>ج.م</small>
+    <span className="egp" style={{ "--amount-width": formatted.length * 0.64 + 1.4 } as React.CSSProperties}>
+      <bdi dir="ltr">{formatted}</bdi> <small>ج.م</small>
     </span>
   );
 }

@@ -10,6 +10,7 @@ import {
   type Lesson,
 } from "@/lib/journey";
 import type { Ledger } from "@/lib/ledger";
+import { maxEgp, piastres, validEgp } from "@/lib/money";
 import { screenRatios, limits } from "@/lib/criteria";
 import { Choices, Count, Definition, Frame, AmountControl, fmt, money } from "./Controls";
 import { Storefront } from "./Storefront";
@@ -24,8 +25,12 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
   const [data, update] = useState<Values>(scenarios[id] ?? {});
   const get = (key: string, initial: number, max: number, min = 0) =>
     Math.max(min, Math.min(max, Math.round(data[key] ?? initial)));
+  const amount = (key: string, initial: number, min = 0) => {
+    const n = data[key] ?? initial;
+    return validEgp(n) && n >= min ? n : initial;
+  };
   const set = (key: string) => (value: number) => update((prev) => ({ ...prev, [key]: value }));
-  const dial = (key: string, label: string, value: number, max: number, unit = "ج.م", min = 0) => (
+  const dial = (key: string, label: string, value: number, max = maxEgp, unit = "ج.م", min = 0) => (
     <AmountControl label={label} value={value} min={min} max={max} onChange={set(key)} unit={unit} />
   );
   const frame = (content: ReactNode, to: string, next: string, extra?: ReactNode) => (
@@ -36,10 +41,10 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
 
   if (id === "shock") {
     const short = b.net <= 0;
-    const expense = get("bill", 1000, 50000);
-    const adjust = get("adjust", 0, 50000);
-    const left = b.cash - expense * 100;
-    const net = b.net + adjust * 100;
+    const expense = amount("bill", 1000);
+    const adjust = amount("adjust", 0);
+    const left = b.cash - piastres(expense);
+    const net = b.net + piastres(adjust);
     return frame(
       <>
         <p>
@@ -55,12 +60,12 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
             <p>تغطية {fmt(Math.floor((Math.max(0, left) * 30) / p.spending))} يوم بعد التصليح.</p>
           )}
         </div>
-        {dial("bill", "تكلفة التصليح", expense, 50000)}
-        {dial("adjust", "دخل إضافي أو تقليل مصاريف شهريًا", adjust, 50000)}
+        {dial("bill", "تكلفة التصليح", expense)}
+        {dial("adjust", "دخل إضافي أو تقليل مصاريف شهريًا", adjust)}
         <p>
           {net < 0 ? "عجز الشهر" : "فائض الشهر"} بعد التغيير {money(Math.abs(net))}.
           {net > 0 && expense > 0
-            ? " تقدر تعوّض التكلفة في " + Math.ceil((expense * 100) / net) + " شهر."
+            ? " تقدر تعوّض التكلفة في " + Math.ceil(piastres(expense) / net) + " شهر."
             : " جرّب تغيّر الأرقام من غير ما تمسّ خطتك."}
         </p>
         <Definition term="surplus" />
@@ -108,15 +113,17 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
   if (id === "gold") {
     const change = get("change", 0, 60, -60),
       spread = get("spread", 5, 25);
-    const sale = 10000 * (1 + change / 100) * (1 - spread / 100);
+    const capital = amount("capital", 10000, 0.01);
+    const sale = capital * (1 + change / 100) * (1 - spread / 100);
     return frame(
       <>
-        <p>مثال افتراضي. اشتريت دهب بـ١٠ آلاف جنيه. التاجر هيشتريه منك بسعر أقل من سعر البيع للناس.</p>
+        <p>التاجر هيشتريه منك بسعر أقل من سعر البيع للناس.</p>
         <div className="jot">
-          <p>كاش 10,000 ج.م</p>
+          <p>كاش {fmt(capital)} ج.م</p>
           <strong>الدهب بعد البيع {fmt(sale)} ج.م</strong>
-          <p>الفرق {fmt(sale - 10000)} جنيه. المصنعية والحفظ ممكن يقلّلوا اللي يرجعلك كمان.</p>
+          <p>الفرق {fmt(sale - capital)} جنيه. المصنعية والحفظ ممكن يقلّلوا اللي يرجعلك كمان.</p>
         </div>
+        {dial("capital", "مبلغ شراء الدهب", capital, maxEgp, "ج.م", 0.01)}
         {dial("change", "تغيّر سعر الدهب", change, 60, "٪", -60)}
         {dial("spread", "الفرق عند البيع", spread, 25, "٪")}
         <p>وقت الطوارئ ممكن تضطر تبيع بسعر أقل. اتأكد من الملكية والقبض الفوري وسهولة البيع.</p>
@@ -132,8 +139,8 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
 
   const shares = get("shares", scenarios.shop?.shares ?? 5, 100, 1);
   const mango = get("mango", scenarios.shop?.mango ?? 0, 1);
-  const sales = get("sales", scenarios.profits?.sales ?? 10000, 50000);
-  const costs = get("costs", scenarios.profits?.costs ?? 8000, 50000);
+  const sales = amount("sales", scenarios.profits?.sales ?? 10000);
+  const costs = amount("costs", scenarios.profits?.costs ?? 8000);
   const payout = get("payout", 50, 100);
   const shop = ownership(shares, sales, costs, payout);
   if (id === "shop")
@@ -172,8 +179,8 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
               : "مفيش توزيع من أرباح الفترة. قيمة حصتك ممكن تقل."}
           </p>
         </div>
-        {dial("sales", "مبيعات السنة", sales, 50000)}
-        {dial("costs", "كل التكاليف", costs, 50000)}
+        {dial("sales", "مبيعات السنة", sales)}
+        {dial("costs", "كل التكاليف", costs)}
         {dial("payout", "نسبة توزيع الأرباح", payout, 100, "٪")}
         <details className="definition">
           <summary>سؤال سريع · لو المبيعات زادت، نصيبك لازم يزيد؟</summary>
@@ -200,7 +207,7 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
     );
 
   if (id === "price") {
-    const price = get("price", 200, 1000, 1);
+    const price = amount("price", 200, 0.01);
     return frame(
       <>
         <p>المشترين والبائعين بيغيّروا سعر السهم حسب توقعاتهم. غيّر السعر من غير ما تغيّر ربح المحل.</p>
@@ -213,7 +220,7 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
               : "مفيش ربح موجب نحسب عليه مضاعف الربحية."}
           </p>
         </div>
-        {dial("price", "سعر السهم", price, 1000, "ج.م", 1)}
+        {dial("price", "سعر السهم", price, maxEgp, "ج.م", 0.01)}
         <Definition term="market-cap" />
         <Definition term="pe" />
         <p>
@@ -268,32 +275,37 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
   if (id === "risk") {
     const loss = get("loss", 20, 90),
       share = get("share", 25, 100),
-      bill = get("bill", 2000, 10000);
+      bill = amount("bill", 2000);
     const other = get("other", 5, 90);
-    const r = lossScenario(10000, loss, share, other);
+    const capital = amount("capital", 10000, 0.01);
+    const r = lossScenario(capital, loss, share, other);
     return frame(
       <>
-        <p>معاك ١٠ آلاف جنيه. قارن بين سهم واحد، وسهم مع كاش للطوارئ، ونفس السهم مع شركات تانية.</p>
+        {dial("capital", "المبلغ اللي معاك", capital, maxEgp, "ج.م", 0.01)}
         <div className="jot">
           <div className="between">
             كله في السهم<b>{fmt(r.concentrated)} ج.م</b>
           </div>
-          <progress max={10000} value={r.concentrated} aria-label="سهم واحد" />
+          <progress max={capital} value={r.concentrated} aria-label="سهم واحد" />
           <div className="between">
             مع احتياطي نقدي<b>{fmt(r.mixed)} ج.م</b>
           </div>
-          <progress max={10000} value={r.mixed} aria-label="مع احتياطي" />
+          <progress max={capital} value={r.mixed} aria-label="مع احتياطي" />
           <div className="between">
             مع شركات تانية<b>{fmt(r.diversified)} ج.م</b>
           </div>
-          <progress max={10000} value={r.diversified} aria-label="مع شركات تانية" />
-          <div className="between">الصعود المطلوب للتعويض<b>{fmt(r.recovery)}٪</b></div>
+          <progress max={capital} value={r.diversified} aria-label="مع شركات تانية" />
+          <div className="between">
+            الصعود المطلوب للتعويض<b>{fmt(r.recovery)}٪</b>
+          </div>
         </div>
         {dial("loss", "خسارة السهم", loss, 90, "٪")}
         {dial("share", "نصيب الشركة من فلوسك", share, 100, "٪")}
         {dial("other", "خسارة باقي الشركات", other, 90, "٪")}
-        {dial("bill", "مصاريف مفاجئة", bill, 10000)}
-        <div className="jot between">الناقص بعد الاحتياطي<b>{fmt(Math.max(0,bill-100*(100-share)))} ج.م</b></div>
+        {dial("bill", "مصاريف مفاجئة", bill)}
+        <div className="jot between">
+          الناقص بعد الاحتياطي<b>{fmt(Math.max(0, bill - (capital * (100 - share)) / 100))} ج.م</b>
+        </div>
         <details className="definition">
           <summary>لو خسرت النص، زيادة ٥٠٪ ترجعك لنفس المبلغ؟</summary>
           <Choices
@@ -323,15 +335,11 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
   }
 
   if (id === "future") {
-    const monthly = get(
-      "monthly",
-      plan && b.available >= 100 ? Math.min(50000, Math.floor(b.available / 100)) : 1000,
-      50000,
-    );
+    const monthly = amount("monthly", plan ? b.available / 100 : 1000);
     const years = get("years", 20, 50, 1),
       rate = get("rate", 0, 25, -15),
       inflation = get("inflation", 5, 35);
-    const spending = get("spending", Math.min(100000, p.spending / 100), 100000),
+    const spending = amount("spending", p.spending / 100),
       yieldPct = get("yield", 4, 12);
     const result = project(monthly, years, rate, inflation, spending, yieldPct);
     const later = project(monthly, Math.max(0, years - 5), rate, inflation, spending, yieldPct);
@@ -377,9 +385,9 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
             {data.delay === 1 ? "اخفي المقارنة" : "طب لو اتأخرت ٥ سنين؟"}
           </button>
         </div>
-        {dial("monthly", "تحط كام كل شهر؟", monthly, 50000)}
+        {dial("monthly", "تحط كام كل شهر؟", monthly)}
         {dial("years", "المدة", years, 50, "سنة", 1)}
-        {dial("spending", "هدفك الشهري بأسعار النهارده", spending, 100000)}
+        {dial("spending", "هدفك الشهري بأسعار النهارده", spending)}
         <Choices
           label="العائد السنوي المفترض"
           selected={rate}
@@ -420,8 +428,8 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
       </a>,
     );
   }
-  const fee = get("fee", 10, 100),
-    qty = get("qty", 10, 100, 1);
+  const fee = amount("fee", 10),
+    qty = get("qty", 10, 1e9, 1);
   return frame(
     <>
       {plan && (
@@ -440,10 +448,10 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
       </p>
       <div className="jot">
         <b>أمر افتراضي لسهم بـ ٥٠ جنيه</b>
-        {dial("qty", "عدد الأسهم", qty, 100, "سهم", 1)}
-        {dial("fee", "مجموع الرسوم المفترضة", fee, 100)}
+        {dial("qty", "عدد الأسهم", qty, 1e9, "سهم", 1)}
+        {dial("fee", "مجموع الرسوم المفترضة", fee)}
         <strong>التكلفة {fmt(50 * qty + fee)} ج.م</strong>
-        <p>لو بعت بنفس السعر ودفعت نفس الرسوم، هتخسر {2 * fee} جنيه.</p>
+        <p>لو بعت بنفس السعر ودفعت نفس الرسوم، هتخسر {fmt(2 * fee)} جنيه.</p>
       </div>
       <details open>
         <summary>تتأكد من السمسار إزاي؟</summary>

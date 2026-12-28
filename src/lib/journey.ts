@@ -1,3 +1,4 @@
+import { daysPerMonth, maxDailyEgp, piastres, validEgp, validMoney } from "./money.ts";
 // Plan amounts use piastres. Lesson controls use the units shown beside each control.
 export type Plan = {
   cash: number;
@@ -19,6 +20,30 @@ export const example: Plan = {
   growth: 0,
   opportunity: 0,
 };
+
+export const openingExample = { cash: 30_000, daily: 500 };
+
+// Convert once, before multiplying. Calendar inputs are EGP, the saved budget uses piastres.
+export function calendarAmounts(cash: number, daily: number) {
+  if (!validEgp(cash) || !validEgp(daily) || daily <= 0 || daily > maxDailyEgp)
+    throw Error("Invalid calendar");
+  const available = piastres(cash);
+  const cost = piastres(daily);
+  return { cash: available, spending: cost * daysPerMonth, days: Math.floor(available / cost) };
+}
+
+export function calendarDemo(cash: number, daily: number): Plan {
+  const amounts = calendarAmounts(cash, daily);
+  const income = piastres(25_000);
+  return {
+    ...example,
+    cash: amounts.cash,
+    spending: amounts.spending,
+    months: 3,
+    income,
+    saving: Math.max(0, income - amounts.spending),
+  };
+}
 
 export const chapters = [
   { name: "درع الأمان", lessons: ["cover", "safety", "shock"] },
@@ -90,23 +115,12 @@ export function readJourney(value: Journey): Journey {
     }
   }
   const sample = scenarios.cover;
-  if (
-    sample &&
-    (!Number.isInteger(sample.daily) ||
-      sample.daily < 1 ||
-      sample.daily > 400 ||
-      !Number.isInteger(sample.cash) ||
-      sample.cash < 0 ||
-      sample.cash > 10000)
-  )
-    throw new Error("Invalid calendar");
+  if (sample) calendarAmounts(sample.cash, sample.daily);
   if (plan !== null) {
     const { cash, spending, income, months, saving, preserve, growth, opportunity } = plan;
     if (
       ![1, 3, 6, 9].includes(months) ||
-      [cash, spending, income, saving, preserve, growth, opportunity].some(
-        (n) => !Number.isSafeInteger(n) || n < 0 || n >= 1e12,
-      ) ||
+      [cash, spending, income, saving, preserve, growth, opportunity].some((n) => !validMoney(n)) ||
       opportunity > 15 ||
       preserve + growth + opportunity > 100 ||
       saving > Math.max(0, income - spending)
@@ -136,7 +150,7 @@ export function budget(plan: Plan, balance = plan.cash) {
     growth,
     opportunity,
     free: available - preserve - growth - opportunity,
-    days: plan.spending ? Math.floor((cash * 30) / plan.spending) : null,
+    days: plan.spending ? Math.floor((cash * daysPerMonth) / plan.spending) : null,
     monthsLeft: gap === 0 ? 0 : emergency ? Math.ceil(gap / emergency) : null,
   };
 }

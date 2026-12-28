@@ -1132,3 +1132,43 @@ html[data-theme="dark"] .market-home .negative,
     padding-bottom: 95px;
   }
 }
+
+/* Long currency amounts stay readable without pushing the stepper off a small phone. */
+.step-dial .dial-value.wide-number input {
+  max-width: min(16ch, 49vw);
+  font-size: 16px;
+  letter-spacing: -0.035em;
+}
+.dial .dial-controls:has([aria-invalid=true]) {
+  border-color: var(--haram);
+}
+.dial-error {
+  display: block;
+  color: var(--haram);
+  font-size: 14px;
+  margin-block: 4px;
+}
+html[data-theme=dark] .dial-error {
+  color: #ffb5a4;
+}
+.discovery-controls .between p {
+  padding-inline: 24px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 430px) {
+  .step-dial:has(.wide-number) .between {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .step-dial:has(.wide-number) .dial-controls {
+    margin-inline-start: auto;
+  }
+  .experiment .jot .between, .experiment .jot.between {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .experiment .jot .between b {
+    white-space: normal;
+  }
+}

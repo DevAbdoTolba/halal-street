@@ -1,3 +1,5 @@
+import { validMoney } from "./money.ts";
+export { parseMoney } from "./money.ts";
 import {readMastery,type Mastery} from "./challenges.ts";
 import { freshJourney, readJourney, type Journey } from "./journey.ts";
 // All amounts are integer piastres. Dates are Cairo calendar days, never UTC instants.
@@ -27,21 +29,6 @@ export function displayDate(day: string, options: Intl.DateTimeFormatOptions) {
   return new Date(day + "T12:00:00Z").toLocaleDateString("ar-EG-u-nu-latn", {
     timeZone: "Africa/Cairo", ...options,
   });
-}
-
-export function parseMoney(input: string) {
-  const normalized = input.trim()
-    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
-    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
-    .replace("٫", ".").replaceAll("٬", ",");
-  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(normalized)) return null;
-  const [whole, fraction = ""] = normalized.replaceAll(",", "").split(".");
-  const amount = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-  return validMoney(amount) ? amount : null;
-}
-
-function validMoney(amount: number) {
-  return Number.isSafeInteger(amount) && amount >= 0 && amount < 1e12;
 }
 
 export function validDay(day: string, today: string) {

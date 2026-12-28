@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowRight, BookOpenText } from "lucide-react";
 import { GLOSSARY } from "@/lib/glossary";
-import { parseMoney } from "@/lib/ledger";
+import { parseMoney, moneyStep, maxEgp } from "@/lib/money";
 import { chapters, titles, type Lesson } from "@/lib/journey";
 
 export const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -26,7 +27,22 @@ export function Count({ value }: { value: number }) {
     // Begin at the displayed number whenever a new target arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
-  return <bdi dir="ltr">{fmt(shown)}</bdi>;
+  const formatted = fmt(shown);
+  return (
+    <bdi dir="ltr" style={{ "--figure-size": 100 / formatted.length + "cqw" } as React.CSSProperties}>
+      {formatted}
+    </bdi>
+  );
+}
+
+// Keep a malformed draft visible, and never continue using a different number by accident.
+export function amountsReady(button: HTMLButtonElement) {
+  const invalid = button.closest("main")?.querySelector<HTMLInputElement>('.dial input[aria-invalid="true"]');
+  if (invalid) {
+    invalid.closest("details")?.setAttribute("open", "");
+    invalid.focus();
+  }
+  return !invalid;
 }
 
 export function AmountControl({
@@ -35,8 +51,8 @@ export function AmountControl({
   value,
   onChange,
   min = 0,
-  max,
-  step = 1,
+  max = maxEgp,
+  step,
   unit = "ج.م",
   icon,
 }: {
@@ -45,33 +61,33 @@ export function AmountControl({
   value: number;
   onChange: (n: number) => void;
   min?: number;
-  max: number;
+  max?: number;
   step?: number;
   unit?: string;
   icon?: ReactNode;
 }) {
   const [text, setText] = useState<string | null>(null);
+  const feedback = useId();
+  const currency = unit === "ج.م";
+  const increment = step ?? (currency ? 0.01 : 1);
+  function parse(v: string) {
+    const amount = parseMoney(v.replace(/^-/, ""));
+    if (amount == null) return null;
+    const n = (amount / 100) * (v.startsWith("-") ? -1 : 1);
+    return n >= min && n <= max && (increment < 1 || Number.isInteger(n)) ? n : null;
+  }
+  const invalid = text !== null && parse(text) === null;
   function edit(v: string) {
     setText(v);
-    const amount = parseMoney(v.replace(/^-/, ""));
-    if (amount == null) return;
-    const n = (amount / 100) * (v.startsWith("-") ? -1 : 1);
-    if (n >= min && n <= max && (step < 1 || Number.isInteger(n))) onChange(n);
+    const n = parse(v);
+    if (n !== null) onChange(n);
   }
-  const jump =
-    step < 1 && max <= 10
-      ? step
-      : max >= 50000
-        ? 500
-        : max >= 5000
-          ? 100
-          : max >= 400
-            ? 10
-            : max > 80 && unit === "٪"
-              ? 5
-              : 1;
-  const adjust = (delta: number) =>
-    onChange(Math.min(max, Math.max(min, Math.round((value + delta) * 100) / 100)));
+  function adjust(direction: 1 | -1) {
+    const jump = currency ? moneyStep(value, direction) : unit === "٪" && max > 80 ? 5 : increment;
+    setText(null);
+    onChange(Math.min(max, Math.max(min, Math.round((value + direction * jump) * 100) / 100)));
+  }
+  const display = text ?? fmt(value);
   return (
     <div className={scrub ? "dial" : "dial step-dial"}>
       <div className="between">
@@ -85,24 +101,29 @@ export function AmountControl({
               type="button"
               aria-label={"زوّد " + label}
               disabled={value >= max}
-              onClick={() => adjust(jump)}
+              onClick={() => adjust(1)}
             >
               +
             </button>
           )}
-          <span className="dial-value">
+          <span className={"dial-value" + (display.length > 9 ? " wide-number" : "")}>
             <input
               aria-label={label + " بالأرقام"}
               dir="ltr"
               inputMode={min < 0 ? "text" : "decimal"}
-              value={text ?? fmt(value)}
+              value={display}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? feedback : undefined}
               disabled={max === min}
-              style={{ width: Math.max(2, (text ?? fmt(value)).length + 0.55) + "ch" }}
+              style={{ width: Math.max(2, display.length + 0.55) + "ch" }}
               onFocus={(e) => {
-                setText(String(value));
-                e.target.select();
+                // Removing grouping separators after selecting resets the caret in Chromium.
+                if (!invalid) flushSync(() => setText(String(value)));
+                e.currentTarget.select();
               }}
-              onBlur={() => setText(null)}
+              onBlur={() => {
+                if (!invalid) setText(null);
+              }}
               onChange={(e) => edit(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.currentTarget.blur();
@@ -115,13 +136,19 @@ export function AmountControl({
               type="button"
               aria-label={"قلّل " + label}
               disabled={value <= min}
-              onClick={() => adjust(-jump)}
+              onClick={() => adjust(-1)}
             >
               −
             </button>
           )}
         </span>
       </div>
+      {invalid && (
+        <small className="dial-error" id={feedback} role="alert">
+          اكتب {increment === 1 ? "عدد صحيح" : "رقم"} من <bdi dir="ltr">{fmt(min)}</bdi> لـ{" "}
+          <bdi dir="ltr">{fmt(max)}</bdi> {unit}. الحسبة الحالية على {fmt(value)}.
+        </small>
+      )}
       {scrub && (
         <input
           type="range"
@@ -130,9 +157,12 @@ export function AmountControl({
           disabled={max === min}
           min={min}
           max={max}
-          step={step}
+          step={increment}
           value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
+          onChange={(e) => {
+            setText(null);
+            onChange(Number(e.target.value));
+          }}
           style={{ backgroundSize: ((value - min) / (max - min || 1)) * 100 + "% 7px,100% 7px" }}
         />
       )}
@@ -202,7 +232,12 @@ export function Frame({
       <h1>{title ?? titles[lesson]}</h1>
       {children}
       <div className="lesson-actions">
-        <button className="book-action" onClick={action}>
+        <button
+          className="book-action"
+          onClick={(e) => {
+            if (amountsReady(e.currentTarget)) action();
+          }}
+        >
           {next}
           <ArrowLeft size={20} />
         </button>

@@ -77,7 +77,7 @@ export function TimeMachine({
               </select>
             </label>
           </div>
-          <AmountControl label="مبلغ البداية" value={capital} min={1} max={100000} onChange={invest} />
+          <AmountControl label="مبلغ البداية" value={capital} min={0.01} onChange={invest} />
           <details className="definition">
             <summary>جرّب تأثير الرسوم والتضخم</summary>
             <AmountControl

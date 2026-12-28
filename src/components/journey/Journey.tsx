@@ -3,7 +3,8 @@ import { ArrowLeft, Coins, Shield, Sprout, Tent, X } from "lucide-react";
 import {
   budget,
   chapters,
-  example,
+  calendarDemo,
+  openingExample,
   isLesson,
   order,
   type Journey,
@@ -95,7 +96,7 @@ export function JourneyPage({ ledger, commit, page }: Props & { page: string }) 
     challenge ??
     (page === "risk-lab"
       ? "risk"
-      : page === "try"
+      : page === "try" || page === "safety/from-cover"
         ? "safety"
         : page === "tile"
           ? "inflation"
@@ -104,6 +105,10 @@ export function JourneyPage({ ledger, commit, page }: Props & { page: string }) 
             : "cover");
   const demo = page === "try";
   const cover = j.scenarios.cover;
+  const draft =
+    id === "safety" && (demo || page === "safety/from-cover")
+      ? calendarDemo(cover?.cash ?? openingExample.cash, cover?.daily ?? openingExample.daily)
+      : undefined;
   useEffect(() => {
     if (page === "journey" || page === "badges" || page === "tile" || page === "settings") return;
     track("lesson_open", { lesson: id });
@@ -113,7 +118,7 @@ export function JourneyPage({ ledger, commit, page }: Props & { page: string }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
   function finish(to: string, data: Record<string, number>, plan?: Plan) {
-    const dest = to.startsWith("challenge/") ? to.split("/")[1] : to;
+    const dest = to.startsWith("challenge/") ? to.split("/")[1] : to.split("/")[0];
     const active = isLesson(dest) ? dest : to === "try" ? "safety" : null;
     const journey: Journey = {
       ...j,
@@ -162,19 +167,21 @@ export function JourneyPage({ ledger, commit, page }: Props & { page: string }) 
     >
       {id === "cover" ? (
         <Cover
+          initial={cover}
           alex={j.alex}
           switchCity={() => commit({ ...ledger, journey: { ...j, alex: !j.alex } })}
-          start={(cash, daily, personal) => finish(personal ? "safety" : "try", { cash, daily })}
+          start={(cash, daily, personal) => {
+            const edited = cash !== openingExample.cash || daily !== openingExample.daily;
+            const review = edited && !j.plan && latest === undefined;
+            finish(!personal ? "try" : review ? "safety/from-cover" : "safety", { cash, daily });
+          }}
         />
       ) : id === "safety" ? (
         <SafetyPlan
           latest={latest}
           plan={j.plan}
-          demo={
-            demo
-              ? { ...example, cash: (cover?.cash ?? 3000) * 100, spending: (cover?.daily ?? 150) * 3000 }
-              : undefined
-          }
+          demo={demo ? draft : undefined}
+          initial={!demo && !j.plan && latest === undefined ? draft : undefined}
           save={(p) =>
             finish(
               budget(p).net <= 0 ? "challenge/shock" : "challenge/inflation",

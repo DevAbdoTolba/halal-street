@@ -1,24 +1,34 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowLeft, Coins, Wallet, RotateCcw } from "lucide-react";
-import { Count, AmountControl, fmt } from "./Controls";
+import { calendarAmounts, openingExample } from "@/lib/journey";
+import { maxDailyEgp } from "@/lib/money";
+import { Count, AmountControl, amountsReady, money, fmt } from "./Controls";
 
 export function Calendar({
   days,
   alex,
   switchCity,
   secret,
-  difference,
 }: {
   days: number;
   alex: boolean;
   switchCity: () => void;
   secret: () => void;
-  difference?: number;
 }) {
   const taps = useRef(0),
     corners = useRef(0);
-  const page = Math.max(0, Math.ceil(days / 30) - 1);
+  // Keep the calendar at 30 cells and label the scale even when the last cell is partial.
+  const block =
+    [1, 3, 7, 15, 30, 90, 180, 365].find((n) => days <= n * 30) ?? Math.ceil(days / (30 * 365)) * 365;
+  const unit =
+    block === 1
+      ? "يوم"
+      : block === 365
+        ? "سنة"
+        : block > 365
+          ? fmt(block / 365) + " سنة"
+          : fmt(block) + (block < 11 ? " أيام" : " يوم");
   return (
     <div className="calendar-wrap">
       <div className="calendar">
@@ -49,21 +59,16 @@ export function Calendar({
             <Count value={days} /> <span>يوم</span>
           </div>
           <div className="days-grid" aria-hidden="true">
-            {Array.from({ length: 30 }, (_, i) => (
-              <i key={i} className={page * 30 + i < days ? "covered" : ""} />
-            ))}
+            {Array.from({ length: 30 }, (_, i) => {
+              const filled = Math.min(1, Math.max(0, days / block - i));
+              return (
+                <i key={i}>
+                  <span style={{ transform: "scaleX(" + filled + ")" }} />
+                </i>
+              );
+            })}
           </div>
-          <div className="calendar-caption">
-            {difference ? (
-              <>
-                كده فلوسك تكفّيك {fmt(Math.abs(difference))} يوم {difference > 0 ? "زيادة" : "أقل"}
-              </>
-            ) : page ? (
-              <>عدّيت {fmt(page * 30)} يوم، ودي آخر صفحة</>
-            ) : (
-              "كل مربّع بيمثّل يوم"
-            )}
-          </div>
+          <div className="calendar-caption">كل مربّع = {unit}</div>
           <button
             className="corner"
             aria-label="طرف الدفتر"
@@ -79,16 +84,20 @@ export function Calendar({
 
 export function Cover({
   start,
+  initial,
   alex,
   switchCity,
 }: {
+  initial?: Record<string, number>;
   start: (cash: number, daily: number, personal: boolean) => void;
   alex: boolean;
   switchCity: () => void;
 }) {
-  const [cash, setCash] = useState(3000);
-  const [daily, setDaily] = useState(150);
-  const days = Math.floor(cash / daily);
+  const [cash, setCash] = useState(initial?.cash ?? openingExample.cash);
+  const [daily, setDaily] = useState(initial?.daily ?? openingExample.daily);
+  const { days, spending } = calendarAmounts(cash, daily);
+  const changed = cash !== openingExample.cash || daily !== openingExample.daily;
+  const [resetKey, reset] = useState(0);
   return (
     <main className="discovery book-width">
       <div className="discovery-heading">
@@ -116,42 +125,55 @@ export function Cover({
           </span>
         </h1>
       </div>
-      <Calendar
-        days={days}
-        difference={days - 20}
-        alex={alex}
-        switchCity={switchCity}
-        secret={() => (location.hash = "tile")}
-      />
-      <div className="discovery-controls">
+      <Calendar days={days} alex={alex} switchCity={switchCity} secret={() => (location.hash = "tile")} />
+      <div className="discovery-controls" key={resetKey}>
         <div className="between">
-          <p>جرّب تقلّل مصروف اليوم لـ 120 جنيه.</p>
-          {(cash !== 3000 || daily !== 150) && (
+          <p>
+            {changed ? (
+              <>
+                مصروف 30 يوم · <b>{money(spending)}</b>
+              </>
+            ) : (
+              "جرّب تقلّل مصروف اليوم لـ 400 جنيه."
+            )}
+          </p>
+          {changed && (
             <button
               className="reset"
               aria-label="رجّع المثال"
               onClick={() => {
-                setCash(3000);
-                setDaily(150);
+                setCash(openingExample.cash);
+                setDaily(openingExample.daily);
+                reset(resetKey + 1);
               }}
             >
               <RotateCcw size={18} />
             </button>
           )}
         </div>
-        <AmountControl label="معاك" icon={<Wallet />} value={cash} onChange={setCash} max={10000} />
+        <AmountControl label="معاك" icon={<Wallet />} value={cash} onChange={setCash} />
         <AmountControl
           label="بتصرف في اليوم"
           icon={<Coins />}
           value={daily}
           onChange={setDaily}
-          min={1}
-          max={400}
+          min={0.01}
+          max={maxDailyEgp}
         />
-        <button className="book-action" onClick={() => start(cash, daily, true)}>
+        <button
+          className="book-action"
+          onClick={(e) => {
+            if (amountsReady(e.currentTarget)) start(cash, daily, true);
+          }}
+        >
           احسبها بفلوسي <ArrowLeft />
         </button>
-        <button className="book-link continue-example" onClick={() => start(cash, daily, false)}>
+        <button
+          className="book-link continue-example"
+          onClick={(e) => {
+            if (amountsReady(e.currentTarget)) start(cash, daily, false);
+          }}
+        >
           كمّل بالمثال ده
         </button>
       </div>

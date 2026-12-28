@@ -1,3 +1,4 @@
+import { validEgp } from "./money.ts";
 import {
   chapters,
   order,
@@ -347,12 +348,9 @@ export function nextTier(m: Mastery, id: Lesson) {
 export function challengeURL(m: Mastery, id: Lesson, t: Tier = nextTier(m, id)) {
   return "#challenge/" + id + "/" + t;
 }
-function validAnswer(n: number) {
-  return Number.isFinite(n) && n >= 0 && n < 1e10 && Math.round(n * 100) / 100 === n;
-}
 export function record(m: Mastery, id: Lesson, t: Tier, n: number) {
   const before = m[id] ?? { attempts: [0, 0, 0], solved: [] };
-  const correct = validAnswer(n) && puzzle(id, t).accept(n);
+  const correct = validEgp(n) && puzzle(id, t).accept(n);
   if (t > before.solved.length) throw Error("Locked rank");
   const awarded = correct && t === before.solved.length ? xp[t] : 0;
   const attempts = before.attempts.slice();
@@ -373,7 +371,7 @@ export function readMastery(input: Mastery): Mastery {
       v.attempts.some((n) => !Number.isSafeInteger(n) || n < 0) ||
       !Array.isArray(v.solved) ||
       v.solved.length > 3 ||
-      v.solved.some((n, i) => !v.attempts[i] || !validAnswer(n) || !puzzle(id, tiers[i]).accept(n))
+      v.solved.some((n, i) => !v.attempts[i] || !validEgp(n) || !puzzle(id, tiers[i]).accept(n))
     )
       throw Error("Invalid answers");
     result[id] = { attempts: v.attempts, solved: v.solved };

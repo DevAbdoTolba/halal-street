@@ -85,6 +85,8 @@ html[data-theme=dark] .book-logo img { filter: brightness(1.9) saturate(.7); }
 .welcome-copy > p { margin: 0 0 33px; font-size: clamp(16px, 1.5vw, 19px); color: var(--muted); font-weight: 550; line-height: 1.8; }
 .book-form { display: grid; gap: 16px; }
 .amount-box {
+  container-type: inline-size;
+  --amount-size:37px;
   padding-inline: 23px; height: 81px; gap: 14px; border: 1.5px solid #babfb2;
   background: var(--surface); border-radius: 17px;
   box-shadow: 0 2px 4px #19382d05; color: var(--muted);
@@ -92,8 +94,9 @@ html[data-theme=dark] .book-logo img { filter: brightness(1.9) saturate(.7); }
 }
 .amount-box input {
   width: 100%; min-width: 0; height: 100%; text-align: right; border: none; outline: none;
-  font: 600 37px/1 var(--digits); background: transparent; color: var(--ink); padding: 0;
+  font: 600 clamp(16px, calc((100cqw - 52px) / var(--amount-width, 1)), var(--amount-size))/1 var(--digits); background: transparent; color: var(--ink); padding: 0;
 }
+.amount-box > span { flex:none; white-space:nowrap; }
 .amount-box input::placeholder { color: #a3aca6; font-weight: 500; }
 .amount-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
 .amount-box:has([aria-invalid=true]) { border-color: var(--haram); }
@@ -128,7 +131,7 @@ html[data-theme=dark] .book-action { background: var(--green); color: #113429; }
 .book-sheet > div { padding: 28px; }
 .book-sheet .between { margin-bottom: 22px; }
 .book-sheet .amount-box { height: 68px; }
-.book-sheet .amount-box input { font-size: 30px; }
+.book-sheet .amount-box { --amount-size:30px; }
 .book-sheet::backdrop { background: #0a231c66; backdrop-filter: blur(4px); }
 body:has(.book-sheet[open]) { overflow: hidden; }
 .book-sheet p { margin: 0; }
@@ -152,7 +155,8 @@ html .book-sheet .book-action.destructive { background: #ab3725; color: white; }
 .egp bdi { font-family: var(--digits); }
 .egp small { font-size: .77em; font-weight: 650; }
 .big-number { font-size: clamp(34px, 5vw, 60px); font-weight: 750; color: var(--green); line-height: 1.45; overflow-wrap: anywhere; }
-.big-number .egp { white-space: normal; }
+.big-number { container-type:inline-size; }
+.big-number .egp { white-space: normal; font-size:min(1em,calc(100cqw / var(--amount-width,1))); }
 .big-number small { font-size: .48em; }
 .compare { color: var(--muted); font-size: 15px; flex-wrap: wrap; gap: 5px; }
 .balance-change { font-size: .95em; font-weight: 700; color: var(--accent); gap: 4px; }
@@ -224,7 +228,7 @@ html[data-theme=dark] .balance-change.down { color: #f9b976; }
   .welcome h1 { font-size: clamp(29px,8.7vw,38px); margin: 4px 0 14px; }
   .welcome-copy > p { font-size: 15px; margin-bottom: 21px; }
   .amount-box { height: 65px; padding-inline: 16px; border-radius: 14px; font-size: 18px; }
-  .amount-box input { font-size: 30px; }
+  .amount-box { --amount-size:30px; }
   .welcome .book-action { font-size: 18px; height: 56px; }
   .local-note { font-size: 13px; margin-top: 13px; }
   .book-form { gap: 12px; }

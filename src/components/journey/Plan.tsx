@@ -15,16 +15,18 @@ export function SafetyPlan({
   plan,
   latest,
   demo,
+  initial,
   save,
 }: {
   plan: Plan | null;
   latest?: number;
   demo?: Plan;
+  initial?: Plan;
   save: (p: Plan) => void;
 }) {
   const [step, setStep] = useState(demo || plan ? 3 : 0);
   const [values, setValues] = useState([
-    demo?.cash ?? (plan ? Math.min(plan.cash, latest ?? plan.cash) : latest),
+    demo?.cash ?? (plan ? Math.min(plan.cash, latest ?? plan.cash) : (latest ?? initial?.cash)),
     demo?.spending ?? plan?.spending,
     demo?.income ?? plan?.income,
   ]);
@@ -68,7 +70,11 @@ export function SafetyPlan({
         </a>
         {answers}
         <h1>{questions[step][0]}</h1>
-        <p>{questions[step][1]}</p>
+        <p>
+          {initial && step === 1
+            ? "ده تقدير مصروف 30 يوم من التجربة. عدّله عشان يشمل كل الأساسيات."
+            : questions[step][1]}
+        </p>
         {!demo && step === 0 && latest !== undefined && (
           <p>آخر رصيد عندك {money(latest)}. حدّد منه الجزء المتاح بس.</p>
         )}
@@ -77,8 +83,12 @@ export function SafetyPlan({
           onSubmit={(e) => {
             e.preventDefault();
             const n = parseMoney(String(new FormData(e.currentTarget).get("amount")));
-            if (n === null || (step === 0 && !demo && latest !== undefined && n > latest)) {
-              setError("اكتب مبلغ صحيح من صفر لحد الرصيد المتاح.");
+            if (n === null) {
+              setError("اكتب مبلغ من صفر لأقل من 10 مليار جنيه، لحد رقمين بعد العلامة.");
+              return;
+            }
+            if (step === 0 && !demo && latest !== undefined && n > latest) {
+              setError("المتاح للطوارئ ما ينفعش يزيد عن رصيدك " + money(latest) + ".");
               return;
             }
             const updated = values.map((v, i) => (i === step ? n : v));
@@ -88,7 +98,11 @@ export function SafetyPlan({
             move(next < 0 ? 3 : next);
           }}
         >
-          <AmountField label={labels[step]} initial={values[step]} error={error} />
+          <AmountField
+            label={labels[step]}
+            initial={values[step] ?? (step === 1 ? initial?.spending : undefined)}
+            error={error}
+          />
           <button className="book-action">
             {step === 2 || values.every((n) => n != null) ? "شوف الحسبة" : "كمّل"} <ArrowLeft />
           </button>

@@ -30,6 +30,7 @@
 .dial input[type=range]::-moz-range-thumb { height: 13px; width: 13px; border-radius: 50%; background: var(--surface); border: 6px solid var(--accent); }
 .calendar-wrap { grid-column: 2; grid-row: 1/3; width: 95%; justify-self: center; padding: 28px 0; transform: rotate(-3deg); }
 .calendar {
+  container-type:inline-size;
   position: relative; background: #fffae9 url("/grain.svg"); border: 1px solid #d6cdb2;
   box-shadow: 0 4px 0 -1px #fffae9,0 5px #d5cbb6,0 9px 0 -1px #fff8de,0 10px #d2c8b1,0 14px #125443,0 26px 42px #3b391c24;
   border-radius: 18px 18px 12px 12px; color: #124c39;
@@ -41,11 +42,12 @@
 .landscape button { position: absolute; top:14%; left:36%; width:19%; height:55%; border-radius:50%; }
 .tear { margin-top: -1%; border-top: 2px dashed #d8d3bc; }
 .leaves { position:relative; padding: 3% 11% 4%; }
-.days-number { display:flex; align-items:baseline; justify-content:center; gap: 12px; font-size: clamp(20px,2.35vw,33px); line-height: 1.1; font-weight: 850; }
-.days-number bdi { font: 850 clamp(60px,7vw,94px)/1.17 var(--digits); letter-spacing:-.06em; }
+.days-number { --number-size:clamp(60px,7vw,94px); min-height:calc(var(--number-size)*1.17); display:flex; align-items:center; justify-content:center; gap: 12px; font-size: clamp(20px,2.35vw,33px); line-height: 1.1; font-weight: 850; }
+.days-number bdi { font: 850 min(var(--number-size), var(--figure-size))/1.17 var(--digits); letter-spacing:-.06em; }
 .days-grid { display:grid; grid-template-columns:repeat(10,1fr); gap: 7px; margin-block: 4% 3%; }
 .days-grid i { background: #e8e6d6; border-radius: 5px; aspect-ratio: 1.11; transition: background .18s; }
-.days-grid .covered { background:#17674d; }
+.days-grid i { overflow:hidden; }
+.days-grid i span { display:block; height:100%; background:#17674d; transform-origin:right; transition:transform .18s; }
 .calendar-caption { text-align:center; font-size:15px; font-weight: 650; color:#465d4d; }
 .corner { position:absolute; left:-1px; bottom:0; height:42px; width:42px; background:linear-gradient(45deg,#cdc6b0 0,#f0ebd4 48%,#cabfa2 50%,transparent 52%); border-radius: 0 8px 0 10px; }
 
@@ -101,7 +103,7 @@
   .days-grid { gap:3px; margin: 4px 0; }
   .days-grid i { border-radius:3px; }
   .days-number { font-size:20px; gap:7px; }
-  .days-number bdi { font-size:clamp(36px,5.9svh,58px); }
+  .days-number { --number-size:clamp(36px,5.9svh,58px); }
   .calendar-caption { font-size:12px; }
   .corner { width:28px; height:28px; }
   .discovery-controls > .between { justify-content:center; margin-bottom:8px; position:relative; }
