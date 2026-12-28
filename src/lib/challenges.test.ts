@@ -1,7 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { order, type Lesson } from "./journey.ts";
-import { tiers, record, readMastery, report, puzzle, runway, xp, rank, type Mastery } from "./challenges.ts";
+import { activity, splitDecision, cases, screenCase } from "./practice.ts";
+import { chapters, order, type Lesson } from "./journey.ts";
+import {
+  pillarMedal,
+  tiers,
+  record,
+  readMastery,
+  report,
+  puzzle,
+  runway,
+  xp,
+  rank,
+  type Mastery,
+} from "./challenges.ts";
 import { emptyLedger, readLedger } from "./ledger.ts";
 
 const answers: Record<Lesson, number[]> = {
@@ -20,7 +32,7 @@ const answers: Record<Lesson, number[]> = {
   split: [3000, 750, 450],
 };
 for (const id of order)
-  test(id + ": actual solutions, retry, sequential medals and replay", () => {
+  test(id + ": actual solutions, retry, sequential tiers and replay", () => {
     let m: Mastery = {};
     assert.throws(() => record(m, id, 1, answers[id][1]));
     for (const tier of tiers) {
@@ -58,4 +70,40 @@ test("old visits cannot unlock stamps and forged solutions fail validation", () 
   for (const id of order) for (const t of tiers) m = record(m, id, t, answers[id][t]).mastery;
   const saved = readLedger(JSON.stringify({ ...l, mastery: m }), "2026-01-01");
   assert.deepEqual(report(saved.mastery), { done: order, points: 3250, level: 7, stamped: true });
+});
+
+test("medals require every story in a pillar and upgrade together", () => {
+  let m: Mastery = {};
+  for (const chapter of chapters) {
+    for (const t of tiers) {
+      for (const id of chapter.lessons) {
+        m = record(m, id, t, answers[id][t]).mastery;
+        const all = id === chapter.lessons.at(-1);
+        assert.equal(pillarMedal(m, chapter.lessons), t === 0 ? 0 : all ? t + 1 : t === 2 ? 2 : 0);
+      }
+    }
+  }
+  assert.equal(report(readMastery(m)).stamped, true);
+});
+test("all practice budgets have a feasible optimum and meaningful misses", () => {
+  for (const id of order) {
+    if (id === "screen" || id === "split") continue;
+    for (const t of tiers) {
+      const a = activity(id, t);
+      const outcomes = Array.from({ length: a.count }, (_, i) => a.outcome(i + 1));
+      assert.equal(outcomes.filter((o) => o.ok).length, 1, id + " " + t);
+      assert(outcomes.every((o) => o.feedback && !/NaN|Infinity/.test(o.value)));
+    }
+  }
+  assert.deepEqual(cases.map(screenCase), ["halal", "doubtful", "haram"]);
+  assert.equal(splitDecision([3, 6, 1]), null);
+  assert.equal(splitDecision([4, 6, 0]), null);
+  assert(splitDecision([3, 5, 2]));
+  assert(splitDecision([3, 5, 0]));
+});
+test("current living-cost cases preserve previously stored answers", () => {
+  const all = Object.fromEntries(order.map((id) => [id, { attempts: [1, 1, 1], solved: answers[id] }]));
+  assert.equal(report(readMastery(all)).points, 3250);
+  assert.match(puzzle("cover", 2).story, /6,200/);
+  assert.match(puzzle("cover", 2).why, /500/);
 });

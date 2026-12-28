@@ -11,7 +11,8 @@ import {
 } from "@/lib/journey";
 import type { Ledger } from "@/lib/ledger";
 import { maxEgp, piastres, validEgp } from "@/lib/money";
-import { screenRatios, limits } from "@/lib/criteria";
+import { Filters } from "./Practice";
+import { screenRatios } from "@/lib/criteria";
 import { Choices, Count, Definition, Frame, AmountControl, fmt, money } from "./Controls";
 import { Reading } from "../Reading";
 import { Storefront } from "./Storefront";
@@ -19,7 +20,17 @@ import { Storefront } from "./Storefront";
 type Values = Record<string, number>;
 type Done = (to: string, data: Values) => void;
 
-export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finish: Done }) {
+export function Labs({
+  id,
+  ledger,
+  finish,
+  embedded = false,
+}: {
+  id: Lesson;
+  ledger: Ledger;
+  finish: Done;
+  embedded?: boolean;
+}) {
   const { plan, scenarios } = ledger.journey;
   const p = plan ?? { ...example, ...scenarios.safety };
   const b = budget(p, plan ? (ledger.entries[0]?.amount ?? 0) : undefined);
@@ -34,11 +45,17 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
   const dial = (key: string, label: string, value: number, max = maxEgp, unit = "ج.م", min = 0) => (
     <AmountControl label={label} value={value} min={min} max={max} onChange={set(key)} unit={unit} />
   );
-  const frame = (content: ReactNode, to: string, next: string, extra?: ReactNode, more?: ReactNode) => (
-    <Frame lesson={id} next={next} action={() => finish(to, data)} extra={extra} more={more}>
-      {content}
-    </Frame>
-  );
+  const frame = (content: ReactNode, to: string, next: string, extra?: ReactNode, more?: ReactNode) =>
+    embedded ? (
+      <>
+        {content}
+        {more}
+      </>
+    ) : (
+      <Frame lesson={id} next={next} action={() => finish(to, data)} extra={extra} more={more}>
+        {content}
+      </Frame>
+    );
 
   if (id === "shock") {
     const short = b.net <= 0;
@@ -239,8 +256,8 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
     return frame(
       <>
         <p>
-          نفترض إن نشاط المحل مباح. جرّب تزوّد الديون وراقب النتيجة. بنقسم الديون والنقد على القيمة السوقية،
-          والدخل غير المتوافق على الإيرادات.
+          المحل بيبيع عصير، لكن بياخد فوايد من البنك. الفوايد مثال لدخل غير متوافق مع الشريعة. غيّر النسب وشوف
+          إمتى تحتاج تراجع الشركة.
         </p>
         <div className="jot">
           <strong>
@@ -250,15 +267,11 @@ export function Labs({ id, ledger, finish }: { id: Lesson; ledger: Ledger; finis
                 ? "محتاج مراجعة"
                 : "تجاوز حدود الفحص"}
           </strong>
-          <p>
-            حدود الدفتر {limits.capital}٪ للدين والنقد و{limits.income}٪ للدخل. بنطلب مراجعة من فوق{" "}
-            {limits.review}٪ أو {limits.reviewIncome}٪ لحدّ الحد المسموح، وكمان لو رقم ناقص.
-          </p>
         </div>
         {dial("debt", "ديون بفوايد", debt, 60, "٪")}
-        {dial("cash", "النقد والأدوات بفوايد", cash, 60, "٪")}
-        {dial("income", "دخل غير متوافق", income, 10, "٪")}
-        <p>ده فحص تعليمي مبسّط، والفتوى لأهل الاختصاص. عضوية مؤشر EGX33 ليها منهجية منفصلة.</p>
+        {dial("cash", "أرصدة بفوايد", cash, 60, "٪")}
+        {dial("income", "دخل من الفوايد", income, 10, "٪")}
+        <Filters />
         <Definition term="egx33" />
       </>,
       "/tools#screener",

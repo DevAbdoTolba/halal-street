@@ -1,0 +1,625 @@
+.quest-page,
+.book-header {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.quest-page :is(input, textarea, .reading, .book-sheet p) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.quest-page button {
+  touch-action: manipulation;
+}
+.quest-page.play {
+  max-width: 550px;
+  padding-top: 4px;
+}
+.play .chapter-nav {
+  gap: 4px;
+  margin-block: 0 4px;
+}
+.reward-sound,
+.pillar-link {
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  background: none;
+  padding: 0;
+  font-weight: 800;
+}
+.reward-sound {
+  justify-content: center;
+  min-width: 38px;
+  min-height: 42px;
+  border-radius: 50%;
+  margin-inline-end: auto;
+}
+.pillar-link {
+  min-height: 40px;
+  font-size: inherit;
+}
+.pillar-link:hover {
+  text-decoration: underline;
+}
+.chapters .pillar-purpose {
+  font-size: 14px;
+  margin: 0;
+}
+.chapters progress {
+  margin: 9px 0;
+}
+.chapters .skill-seal {
+  width: 30px;
+  height: 30px;
+}
+.chapters .skill-seal svg {
+  width: 16px;
+  color: inherit;
+}
+.pillar-context {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  padding: 0 10px;
+  border-inline-start: 4px solid var(--tone);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  border-radius: 9px;
+}
+.pillar-context .pillar-link {
+  font-size: 15px;
+}
+.pillar-context > span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pillar-intro p {
+  margin-bottom: 12px;
+  color: var(--ink);
+}
+.pillar-intro h3 {
+  margin-bottom: 6px;
+}
+.pillar-intro .book-action {
+  margin-top: 18px;
+}
+.quest-page .badge-shelf {
+  grid-template-columns: 1fr 1fr;
+}
+.badge-shelf a {
+  gap: 5px;
+}
+.play .level-flex h1 {
+  font-size: clamp(22px, 5vw, 30px);
+}
+.stage-bar,
+.lab-tabs {
+  display: flex;
+  gap: 3px;
+  margin: 8px 0 10px;
+}
+.stage-bar button,
+.lab-tabs button {
+  flex: 1;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 14px;
+  min-height: 40px;
+  padding: 2px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 3px solid var(--line);
+}
+.stage-bar button[aria-current],
+.lab-tabs [aria-pressed="true"] {
+  border-color: var(--tone, var(--green));
+  color: var(--green);
+  opacity: 1;
+}
+.stage-bar button:disabled {
+  cursor: default;
+}
+.practice > .story-scene {
+  max-height: clamp(66px, 10svh, 94px);
+  width: auto;
+  max-width: 100%;
+  margin: 4px auto 8px;
+  border-radius: 12px;
+}
+.practice .story-copy {
+  font-size: 16px;
+  margin: 7px 0 12px;
+}
+.practice-card {
+  padding: 12px 14px 9px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 15px;
+}
+.practice-card .between {
+  margin: 6px 0;
+  font-size: 14px;
+  gap: 4px;
+}
+.practice-card p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.unit-grid,
+.case-actions,
+.pockets {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+}
+.practice-card button,
+.calc-pad div button {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 42px;
+  padding: 3px;
+  background: var(--bg);
+  color: var(--green);
+  font-weight: 750;
+  font-size: 14px;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.practice-card button:active,
+.calc-pad button:active {
+  transform: scale(0.94);
+}
+.practice-card button.funded {
+  background: var(--wash);
+  border-color: color-mix(in srgb, var(--green) 35%, transparent);
+}
+.practice-card button[aria-pressed="true"],
+.play .factory-choices button[aria-pressed="true"] {
+  color: var(--surface);
+  background: var(--green);
+}
+.unit-grid button {
+  font-family: var(--digits);
+  font-size: clamp(12px, 3.5vw, 16px);
+}
+.live-plan {
+  display: grid;
+  margin-top: 8px;
+  font-size: 14px;
+  min-height: 4.9em;
+  line-height: 1.5;
+}
+.live-plan strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 16px;
+  color: var(--green);
+}
+.live-plan.achieved {
+  color: var(--green);
+}
+.live-plan span {
+  color: var(--muted);
+}
+.pockets {
+  font-size: 14px;
+}
+.pockets > div {
+  display: grid;
+  gap: 4px;
+  align-content: space-between;
+}
+.pockets b {
+  font-size: 18px;
+  color: var(--green);
+}
+.case-actions {
+  margin: 10px 0 0;
+}
+.case-actions button {
+  font-size: 13px;
+}
+.case-actions + p {
+  min-height: 3.3em;
+}
+.pockets button {
+  direction: ltr;
+}
+.pockets button:disabled {
+  opacity: 0.45;
+}
+.filter-key {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.filter-key p {
+  margin: 4px 0;
+}
+.filter-key .definition summary {
+  font-size: 14px;
+}
+.play .book-action {
+  margin: 10px 0 4px;
+  min-height: 48px;
+}
+.challenge-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.challenge-tools .book-link {
+  font-size: 14px;
+}
+.play .story-copy,
+.practice-card,
+.play h2 {
+  text-wrap: pretty;
+}
+.play .wrong {
+  margin: 6px 0;
+  font-size: 15px;
+}
+.play .won {
+  margin-top: 12px;
+}
+.play .book-sheet {
+  width: min(94%, 510px);
+  overscroll-behavior: contain;
+}
+.play .book-sheet > div > .between {
+  margin-bottom: 8px;
+}
+.play .book-sheet .between {
+  margin-block: 6px;
+}
+.play .book-sheet .in-sheet {
+  padding: 0;
+  font-size: 15px;
+}
+.in-sheet a[href^="#"],
+.in-sheet a[href^="/tools"] {
+  display: none;
+}
+.calc-pad {
+  text-align: right;
+  padding-inline: 4px;
+}
+.calc-pad output {
+  display: block;
+  font: 700 27px var(--digits);
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.calc-pad small {
+  display: block;
+  min-height: 24px;
+  color: var(--muted);
+}
+.calc-pad > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.calc-pad div button {
+  font: 700 20px var(--digits);
+}
+.calc-pad div button:last-child {
+  grid-column: span 2;
+  background: var(--wash);
+}
+.calc-pad > .book-link {
+  margin-inline: auto;
+}
+.xp-burst {
+  isolation: isolate;
+  position: relative;
+  display: inline-block;
+  margin: 10px 0;
+}
+.xp-burst i {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+  z-index: -1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xp-burst .xp-prize {
+    animation: reward-pop 0.48s 0.16s both;
+  }
+  .xp-burst i::before {
+    content: "";
+    position: absolute;
+    width: 6px;
+    height: 10px;
+    border-radius: 4px;
+    background: var(--ochre);
+    animation: reward-spark 0.82s 0.22s both;
+  }
+  .xp-burst i:nth-child(even)::before {
+    background: var(--tone);
+    animation-delay: 0.3s;
+  }
+  .live-plan.achieved strong svg {
+    animation: reward-pop 0.35s both;
+  }
+  .level-sheet progress::-webkit-progress-value {
+    transition: none;
+  }
+}
+@keyframes reward-pop {
+  0% {
+    transform: scale(0.68);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes reward-spark {
+  0% {
+    transform: translateY(8px) scale(0);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(76px) scale(0.5) rotate(100deg);
+    opacity: 0;
+  }
+}
+@media (max-width: 680px) {
+  .quest-page.play {
+    width: 92%;
+  }
+  .play .book-sheet {
+    width: 100%;
+  }
+  .play .rank-tabs :is(a, span) {
+    min-height: 38px;
+  }
+}
+@media (max-width: 390px) {
+  .pillar-context {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .pillar-context > span {
+    font-size: 12px;
+  }
+  .pillar-context .pillar-link {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .practice-card {
+    padding: 10px;
+  }
+  .play .rank-tabs :is(a, span) {
+    font-size: 12px;
+    gap: 2px;
+    padding: 3px;
+  }
+  .play .chapter-nav > .book-link {
+    font-size: 14px;
+    gap: 2px;
+  }
+  .reward-sound {
+    min-width: 32px;
+  }
+  .play .chapter-nav {
+    flex-wrap: wrap;
+  }
+  .practice .story-copy {
+    font-size: 15px;
+  }
+  .play .xp-prize {
+    font-size: 13px;
+    padding: 4px 8px;
+  }
+}
+.filter-key th {
+  position: static;
+}
+.filter-key th,
+.filter-key tbody tr {
+  background: transparent;
+}
+.filter-key table {
+  min-width: 0;
+  width: 100%;
+  table-layout: auto;
+  background: var(--wash);
+  border-radius: 10px;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0 0 6px;
+  overflow: hidden;
+}
+.filter-key th,
+.filter-key td {
+  border: none;
+  color: var(--ink);
+  padding: 3px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 700;
+}
+.filter-key th:first-child {
+  text-align: start;
+  padding-inline-start: 8px;
+}
+.filter-key thead th {
+  color: var(--muted);
+  font-size: 13px;
+}
+.filter-key tbody td:first-of-type {
+  color: var(--green);
+  font-weight: 900;
+}
+.play .ratio-reminder {
+  font-size: 14px;
+  margin: 10px 0;
+  background: var(--wash);
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.collect button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.years-fund,
+.income-bar {
+  display: flex;
+  gap: 3px;
+  margin: 10px 0 0;
+}
+.years-fund i,
+.income-bar {
+  background: var(--track);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.years-fund i {
+  height: 16px;
+  flex: 1;
+}
+.years-fund span,
+.income-bar span {
+  display: block;
+  background: var(--green);
+  height: 100%;
+  transform-origin: bottom;
+  transition:
+    transform 0.32s ease,
+    width 0.3s ease;
+}
+.income-bar {
+  height: 8px;
+}
+.pillar-intro {
+  font-size: 16px;
+  font-weight: 550;
+}
+.pillar-intro h3 {
+  margin: 10px 0 6px;
+}
+.play .practice-card .between {
+  margin-top: 4px;
+}
+.play .practice-card .filter-key p {
+  margin: 4px 0;
+}
+.play .practice-card .filter-key {
+  margin: 6px 0;
+}
+.play .practice-card:has(.filter-key) {
+  padding: 6px 10px;
+}
+.play .practice-card:has(.filter-key) .between {
+  margin-top: 0;
+}
+@media (max-width: 680px) {
+  .play .practice > .story-scene {
+    max-height: 62px;
+    margin: 3px auto 5px;
+  }
+  .play .stage-bar {
+    margin: 3px 0 7px;
+  }
+  .play .practice .story-copy {
+    font-size: 15px;
+    line-height: 1.55;
+    margin: 5px 0 8px;
+  }
+  .play .practice-card {
+    line-height: 1.52;
+  }
+  .play .practice-card .live-plan {
+    min-height: 4.5em;
+  }
+  .play .practice-card .between {
+    margin: 4px 0;
+  }
+  .play .filter-key th,
+  .play .filter-key td {
+    font-size: 13px;
+  }
+  .play .filter-key p,
+  .play .case-actions + p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 680px) and (max-height: 780px) {
+  .play .practice > .story-scene {
+    display: none;
+  }
+  .play .stage-bar button {
+    min-height: 35px;
+  }
+  .play .practice-card {
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+  .play .live-plan {
+    margin-top: 4px;
+  }
+  .play .practice-card button {
+    min-height: 40px;
+  }
+  .play .book-action {
+    margin-top: 7px;
+  }
+  .play .practice-card .between {
+    font-size: 13px;
+  }
+  .play .filter-key th,
+  .play .filter-key td {
+    font-size: 12px;
+    padding: 2px;
+  }
+}
+@media (max-width: 680px) and (max-height: 715px) {
+  .play .pillar-context {
+    margin-bottom: 2px;
+  }
+  .play .pillar-link {
+    min-height: 34px;
+  }
+  .play .stage-bar {
+    margin-block: 0 4px;
+  }
+  .play .practice-card .live-plan {
+    min-height: 3.5em;
+  }
+  .play .practice .story-copy {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .play .chapter-nav {
+    margin-bottom: 0;
+  }
+  .play .practice-card .filter-key p {
+    font-size: 12px;
+  }
+  .play .case-actions + p {
+    min-height: 2em;
+  }
+  .play .practice-card:has(.filter-key) .between {
+    margin-bottom: 0;
+  }
+}

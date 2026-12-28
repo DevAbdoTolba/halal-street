@@ -71,6 +71,13 @@ export const readings: Partial<Record<string, Reading>> = {
     url: "https://www.fidelity.com/learning-center/trading-investing/compound-interest",
     lang: "en",
   },
+  screen: {
+    quote:
+      "For example, under AAOIFI, both interest-bearing debt and interest-bearing assets can't exceed 30% of the company's market cap.",
+    source: "Zoya",
+    url: "https://help.zoya.finance/en/articles/4189798-how-does-zoya-screen-stocks-for-shariah-compliance",
+    lang: "en",
+  },
   fees: {
     quote:
       "These fees may seem small, but over time they can have a major impact on your investment portfolio.",

@@ -9,7 +9,7 @@ import {
   example,
   type Lesson,
 } from "./journey.ts";
-import { screenRatios } from "./criteria.ts";
+import { limits, screenRatios } from "./criteria.ts";
 
 export const storyNames: Record<Lesson, string> = {
   cover: "المرتب اتأخر",
@@ -90,35 +90,45 @@ export function puzzle(id: Lesson, t: Tier): Puzzle {
   const pick = <T>(a: T, b: T, c: T) => [a, b, c][t];
   switch (id) {
     case "cover": {
-      const daily = pick(150, 120, 175),
-        reserve = pick(0, 600, 800),
-        cash = pick(3000, 3000, 4000);
+      const daily = 600,
+        reserve = pick(0, 6200, 6200),
+        cash = pick(12000, 18200, 17500);
       const days = budget({ ...example, cash: (cash - reserve) * 100, spending: daily * 3000 }).days!;
       return {
         ...problem(
-          `معاك ${fmt(cash)} جنيه وبتصرف ${daily} في اليوم.${reserve ? " سيب " + reserve + " جنيه للإيجار." : ""}`,
+          `المرتب اتأخّر. معاك ${fmt(cash)} جنيه. ${reserve ? "احجز " + fmt(reserve) + " للإيجار." : "الإيجار مدفوع."} باقي مصاريفك ${daily} جنيه في اليوم.`,
           "تقدر تعدّي كام يوم كامل؟",
           "يوم",
           days,
           pick([15, 20, 30], [25, 15, 20], [18, 19, 23]),
-          "شيل أي فلوس محجوزة، واقسم الباقي على مصروف اليوم.",
-          `المتاح ${fmt(cash - reserve)} جنيه. يكفي ${days} يوم كامل.`,
+          reserve
+            ? "اطرح الإيجار الأول. اقسم اللي فضل على مصروف اليوم وخد الأيام الكاملة بس."
+            : "الإيجار مدفوع. اقسم المبلغ كله على مصروف اليوم.",
+          `المتاح ${fmt(cash - reserve)} جنيه. يكفي ${days} يوم كامل.` +
+            (cash - reserve - daily * days
+              ? ` هيتبقّى ${fmt(cash - reserve - daily * days)} جنيه، أقل من مصروف يوم.`
+              : ""),
         ),
-        consequence: (n: number) => `في ${fmt(n)} يوم هتصرف ${fmt(n * daily)} جنيه.`,
+        consequence: (n: number) =>
+          !Number.isInteger(n)
+            ? "اكتب عدد الأيام الكاملة بس."
+            : n > days
+              ? `هتحتاج ${fmt(n * daily - cash + reserve)} جنيه زيادة عشان تكمّل المدة دي.`
+              : `لسه معاك ${fmt(cash - reserve - n * daily)} جنيه. يكفّوا يوم كمان؟`,
       };
     }
     case "safety": {
       const months = pick(1, 3, 6),
-        saved = pick(1000, 3000, 4200);
-      const gap = budget({ ...example, spending: 400000, cash: saved * 100, months }).gap / 100;
+        saved = pick(9000, 27000, 18500);
+      const gap = budget({ ...example, spending: 1200000, cash: saved * 100, months }).gap / 100;
       return problem(
-        `مصروفك الأساسي 4,000 جنيه في الشهر. محوّش ${fmt(saved)} لهدف ${months === 1 ? "شهر" : months + " شهور"} أمان.`,
-        t === 2 ? "لو بتحوّش 1,500 كل شهر، محتاج كام شهر كامل عشان توصل؟" : "فاضلك كام على الهدف؟",
+        `ساكن مع زميلك ونصيبك من الأساسيات 12,000 جنيه شهريًا. محوّش ${fmt(saved)} لهدف ${months === 1 ? "شهر" : months + " شهور"} أمان.`,
+        t === 2 ? "لو بتحوّش 4,000 كل شهر، محتاج كام شهر كامل عشان توصل؟" : "فاضلك كام على الهدف؟",
         t === 2 ? "شهر" : "ج.م",
-        t === 2 ? Math.ceil(gap / 1500) : gap,
+        t === 2 ? Math.ceil(gap / 4000) : gap,
         pick([3000, 4000, 5000], [12000, 3000, 9000], [13, 14, 16]),
         "احسب مصروف المدة واطرح اللي حوّشته. أي جزء من شهر ادخار محتاج دفعة كمان.",
-        `ناقصك ${fmt(gap)} جنيه.${t === 2 ? " بعد 13 دفعة لسه ناقص 300، فمحتاج دفعة كمان." : ""}`,
+        `ناقصك ${fmt(gap)} جنيه.${t === 2 ? " بعد 13 دفعة لسه ناقص 1,500، فمحتاج دفعة كمان." : ""}`,
       );
     }
     case "shock": {
@@ -220,22 +230,31 @@ export function puzzle(id: Lesson, t: Tier): Puzzle {
     case "screen": {
       const debt = pick(18, 28, 12),
         cash = pick(10, 12, 19),
-        income = pick(2, 3, 6);
+        income = pick(2, 3, 7);
       const status = screenRatios(debt, cash, income);
-      const labels = ["عدّت النسب", "محتاجة مراجعة", "تجاوزت الحد"];
+      const alerts = [debt > limits.review, cash > limits.review, income > limits.reviewIncome].filter(
+        Boolean,
+      ).length;
       return problem(
-        `شركة نشاطها مباح. الدين بفوايد ${debt}٪ والنقد ${cash}٪ من قيمة الشركة، والدخل غير المتوافق ${income}٪ من الإيرادات.`,
-        "نتيجة فحص دفتر التعليمي إيه؟",
-        "",
-        ["halal", "doubtful", "haram"].indexOf(status),
-        [0, 1, 2],
-        "الحدود 30٪ للدين والنقد و5٪ للدخل. دفتر بيطلب مراجعة فوق 27٪ و4٪ لحد الحدود دي.",
+        `مصنع ملابس. قروض بفوايد ${debt}٪ وأرصدة في حسابات بفوايد ${cash}٪ من قيمته في السوق. فوايد البنك ${income}٪ من إيراداته.`,
         pick(
-          "كل النسب جوّه الحدود وبعيدة عن هامش المراجعة.",
-          "الدين عدى 27٪، جوّه هامش المراجعة الخاص بدفتر.",
-          "الدخل عدى حد 5٪، حتى لو باقي النسب صغيرة.",
+          "كام نسبة دخلت منطقة التنبيه أو عدّت الحد؟",
+          "نسبة القروض أعلى من بداية تنبيه دفتر بكام نقطة مئوية؟",
+          "فوايد البنك أعلى من حد الدخل بكام نقطة مئوية؟",
         ),
-        labels,
+        t === 0 ? "نسبة" : "نقطة",
+        pick(alerts, debt - limits.review, income - limits.income),
+        [0, 1, 2],
+        pick(
+          "قارن كل رقم ببداية التنبيه بتاعه. لو مفيش ولا رقم أعلى، اكتب صفر.",
+          "التنبيه بيبدأ فوق 27٪. احسب الفرق بين نسبة القروض و27.",
+          "من كل 100 جنيه إيرادات، الحد 5 جنيه. كام جنيه زيادة؟",
+        ),
+        status === "halal"
+          ? "مفيش تنبيهات في الأرقام دي. لسه لازم تراجع النشاط والبيانات الفعلية."
+          : status === "doubtful"
+            ? "28 ناقص 27 يساوي نقطة واحدة. راجع آخر قوائم الشركة، القروض لسه تحت حد 30٪."
+            : "7 ناقص 5 يساوي نقطتين. الدخل عدى الحد حتى لو القروض قليلة.",
       );
     }
     case "invest": {
@@ -310,15 +329,15 @@ export function puzzle(id: Lesson, t: Tier): Puzzle {
       const b = budget({
         ...example,
         cash: 0,
-        income: 1000000,
-        spending: 600000,
-        saving: 100000,
+        income: 1800000,
+        spending: 1200000,
+        saving: 300000,
         preserve: 25,
         growth: 60,
         opportunity: 15,
       });
       return problem(
-        "قبضت 10,000 جنيه. الأساسيات 6,000 وخصّصت 1,000 للطوارئ." +
+        "قبضت 18,000 جنيه. أساسياتك 12,000 وحجزت 3,000 للطوارئ." +
           pick("", " حطّ 25٪ من الباقي لحفظ القيمة.", " من الباقي حطّ 25٪ لحفظ القيمة و60٪ للنمو."),
         pick(
           "فاضل كام للأظرف التانية؟",
@@ -330,7 +349,7 @@ export function puzzle(id: Lesson, t: Tier): Puzzle {
         pick([4000, 3000, 9000], [750, 1000, 2500], [600, 1500, 450]),
         "اطرح الأساسيات والطوارئ الأول. النسب كلها من نفس الباقي.",
         pick(
-          "الـ 1,000 اتحجزت للطوارئ مرة واحدة. فاضل 3,000.",
+          "بعد الأساسيات فاضل 6,000. نصهم للطوارئ والباقي 3,000 جنيه.",
           "ربع الـ 3,000 يساوي 750 جنيه.",
           "من الـ 3,000 خصصت 750 و1,800. فاضل 450 والفرص اختيارية.",
         ),
@@ -382,6 +401,12 @@ export function report(m: Mastery) {
   const done = order.filter((id) => rank(m, id) > 0);
   const points = order.reduce((sum, id) => sum + xp.slice(0, rank(m, id)).reduce((a, b) => a + b, 0), 0);
   const level = thresholds.filter((n) => n <= points).length - 1;
-  const stamped = chapters.every((c) => c.lessons.some((id) => done.includes(id)));
+  const stamped = chapters.every((c) => pillarMedal(m, c.lessons) === 3);
   return { done, points, level, stamped };
+}
+
+// Awards are derived from verified solutions so existing notebooks retain their progress.
+export function pillarMedal(m: Mastery, lessons: readonly Lesson[]) {
+  const lowest = Math.min(...lessons.map((id) => rank(m, id)));
+  return lowest >= 2 ? lowest : 0;
 }
