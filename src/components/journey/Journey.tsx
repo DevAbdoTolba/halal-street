@@ -18,6 +18,8 @@ import { Cover } from "./Cover";
 import { SafetyPlan, Split } from "./Plan";
 import { Labs } from "./Labs";
 
+import { Guide, needsGuide } from "./Guide";
+import { moveScreen } from "@/lib/motion";
 import { MapPage, Challenge, suggest } from "./Challenges";
 import { report, challengeURL, nextTier, storyNames, type Tier } from "@/lib/challenges";
 
@@ -86,6 +88,7 @@ export function JourneyPage({ ledger, commit, page }: Props & { page: string }) 
   const [, routeId, rankText] = page.split("/");
   const challenge =
     page === "risk" ? "risk" : page.startsWith("challenge/") && isLesson(routeId) ? routeId : null;
+  const [intro, setIntro] = useState(() => (page === "journey" || !!challenge) && needsGuide());
   const [requested] = useState<Tier>(() => {
     if (!challenge) return 0;
     const unlocked = nextTier(ledger.mastery, challenge);
@@ -142,7 +145,22 @@ export function JourneyPage({ ledger, commit, page }: Props & { page: string }) 
       track("lesson_interact", { lesson: id });
     }
   }
-  if (page === "journey" || page === "badges") return <MapPage ledger={ledger} badges={page === "badges"} />;
+  if (intro)
+    return (
+      <Guide
+        lesson={challenge ?? suggest(ledger)}
+        direct={!!challenge}
+        close={() => moveScreen(() => setIntro(false))}
+      />
+    );
+  if (page === "journey" || page === "badges")
+    return (
+      <MapPage
+        openGuide={() => moveScreen(() => setIntro(true))}
+        ledger={ledger}
+        badges={page === "badges"}
+      />
+    );
   if (challenge) return <Challenge id={challenge} t={tier} ledger={ledger} commit={commit} />;
   if (page === "tile")
     return (

@@ -3,13 +3,7 @@
 import { NotebookLink } from "@/components/NotebookHeader";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { track } from "@/lib/analytics-client";
-import {
-  formatEgp,
-  formatNumber,
-  formatPct,
-  NA,
-  parsePositive,
-} from "@/lib/format";
+import { formatEgp, formatNumber, formatPct, NA, parsePositive } from "@/lib/format";
 import type { Stock } from "@/lib/types";
 
 import { eligible } from "@/lib/criteria";
@@ -113,12 +107,11 @@ export function Purify({ stocks, initialTicker }: { stocks: Stock[]; initialTick
     setTicker(matches[0]?.ticker ?? "");
   }, [query, matches, ticker]);
 
-  const usedRatio = custom ? parsePositive(ratio) : stock?.aaoifi_ratios.purification_ratio_pct ?? null;
+  const usedRatio = custom ? parsePositive(ratio) : (stock?.aaoifi_ratios.purification_ratio_pct ?? null);
   const shareCount = parsePositive(shares) ?? 0;
   const price = stock?.financials.price_egp ?? null;
   const yieldPct = stock?.financials.dividend_yield_pct ?? null;
-  const estimatedDividend =
-    price != null && yieldPct != null ? shareCount * price * (yieldPct / 100) : null;
+  const estimatedDividend = price != null && yieldPct != null ? shareCount * price * (yieldPct / 100) : null;
   const entered = parsePositive(dividend);
   const base = mode === "dividend" ? (entered ?? estimatedDividend) : entered;
   const purify = base != null && usedRatio != null ? base * (usedRatio / 100) : null;
@@ -134,7 +127,9 @@ export function Purify({ stocks, initialTicker }: { stocks: Stock[]; initialTick
       <div className="page-head">
         <h1>التطهير</h1>
       </div>
-      <p className="hint">اختر السهم، ثم أدخل الكمية. إذا تُرك مبلغ التوزيع فارغًا يُستخدم التقدير من العائد الموثق.</p>
+      <p className="hint">
+        اختر السهم، ثم أدخل الكمية. إذا تُرك مبلغ التوزيع فارغًا يُستخدم التقدير من العائد الموثق.
+      </p>
       <div className="stepper">
         <Step index={1} title="اختيار السهم" state={step === 1 ? "active" : "done"}>
           {step === 1 ? (
@@ -248,7 +243,7 @@ export function Purify({ stocks, initialTicker }: { stocks: Stock[]; initialTick
 
 export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }) {
   const picks = useMemo(() => {
-    return stocks.filter(stock=>eligible(stock) && (stock.financials.dividend_yield_pct??0)>0);
+    return stocks.filter((stock) => eligible(stock) && (stock.financials.dividend_yield_pct ?? 0) > 0);
   }, [stocks]);
 
   const [currency, setCurrency] = useState<"egp" | "usd">("egp");
@@ -259,6 +254,7 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
   const [spend, setSpend] = useState("");
   const [years, setYears] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
+  const [yieldInput, setYieldInput] = useState("4");
   const [custom, setCustom] = useState(false);
   const [weights, setWeights] = useState<Record<string, string>>({});
 
@@ -280,6 +276,7 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
     return y == null ? sum : sum + weightOf(stock.ticker) * y;
   }, 0);
 
+  const yieldPct = chosen.length ? weightedYield : (parsePositive(yieldInput) ?? 0);
   const spendEgp = spendValue == null ? null : currency === "usd" ? spendValue * fx : spendValue;
   const futureMonthlyEgp =
     spendEgp == null || yearsValue == null
@@ -288,19 +285,21 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
         ? spendEgp * Math.pow(1 + inflationValue / 100, yearsValue)
         : spendEgp;
   const capitalEgp =
-    futureMonthlyEgp != null && weightedYield > 0 ? (futureMonthlyEgp * 12) / (weightedYield / 100) : null;
+    futureMonthlyEgp != null && yieldPct > 0 ? (futureMonthlyEgp * 12) / (yieldPct / 100) : null;
   const monthlyInvestEgp =
     capitalEgp != null && yearsValue != null && returnValue != null
       ? monthlyContribution(capitalEgp, returnValue, yearsValue)
       : null;
-  const realMonthlyEgp =
-    monthlyInvestEgp == null || yearsValue == null
-      ? null
-      : includeInflation
-        ? monthlyInvestEgp / Math.pow(1 + inflationValue / 100, yearsValue)
-        : monthlyInvestEgp;
-  const monthlyIncomeEgp =
-    capitalEgp != null && weightedYield > 0 ? (capitalEgp * (weightedYield / 100)) / 12 : null;
+  const issue =
+    returnValue == null || (includeInflation && parsePositive(inflation) == null)
+      ? "افتح افتراضات المثال واكتب العائد والتضخم كأرقام من صفر وطالع."
+      : chosen.length && !yieldPct
+        ? "حطّ وزن أكبر من صفر لسهم واحد على الأقل، أو ارجع للتوزيع المتساوي."
+        : !(yieldPct > 0 && yieldPct <= 100)
+          ? "اكتب نسبة توزيعات سنوية أكبر من صفر ولحد 100٪."
+          : !Number.isFinite(monthlyInvestEgp) || !monthlyInvestEgp || !Number.isFinite(capitalEgp)
+            ? "راجع المدة والمبالغ. الأرقام دي خارج نطاق الحاسبة."
+            : null;
 
   function switchCurrency(next: "egp" | "usd") {
     if (next === currency) return;
@@ -330,48 +329,66 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
   const yearPresets = [5, 10, 15, 20];
 
   return (
-    <section>
+    <section className="pension">
       <div className="page-head">
-        <h1>التقاعد الحلال</h1><NotebookLink className="book-link" href="/#future">جرّب خطة بسيطة من غير اختيار أسهم</NotebookLink>
-      </div>
-      <div className="assumptions">
-        <label>
-          العائد المتوقع ٪
-          <input value={annualReturn} onChange={(e) => setAnnualReturn(e.target.value)} inputMode="decimal" />
-        </label>
-        <label>
-          التضخم ٪
-          <input value={inflation} onChange={(e) => setInflation(e.target.value)} inputMode="decimal" />
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={includeInflation}
-            onChange={(e) => setIncludeInflation(e.target.checked)}
-          />
-          تضمين التضخم
-        </label>
+        <h1>خطة التقاعد</h1>
         <div className="segment">
-          <button className={currency === "egp" ? "on" : ""} type="button" onClick={() => switchCurrency("egp")}>
+          <button
+            className={currency === "egp" ? "on" : ""}
+            type="button"
+            onClick={() => switchCurrency("egp")}
+          >
             ج.م
           </button>
-          <button className={currency === "usd" ? "on" : ""} type="button" onClick={() => switchCurrency("usd")}>
+          <button
+            className={currency === "usd" ? "on" : ""}
+            type="button"
+            onClick={() => switchCurrency("usd")}
+          >
             $
           </button>
         </div>
       </div>
 
+      <details className="growth-inputs">
+        <summary>
+          افتراضات المثال · نمو {annualReturn || "؟"}٪{" "}
+          {includeInflation ? "وتضخم " + (inflation || "؟") + "٪" : "بدون تضخم"}
+        </summary>
+        <div className="assumptions">
+          <label>
+            النمو السنوي قبل التقاعد ٪
+            <input
+              value={annualReturn}
+              onChange={(e) => setAnnualReturn(e.target.value)}
+              inputMode="decimal"
+            />
+          </label>
+          <label>
+            التضخم ٪
+            <input value={inflation} onChange={(e) => setInflation(e.target.value)} inputMode="decimal" />
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={includeInflation}
+              onChange={(e) => setIncludeInflation(e.target.checked)}
+            />
+            تضمين التضخم
+          </label>
+        </div>
+      </details>
       <div className="stepper">
         <Step index={1} title="مصاريفك الشهرية" state={step === 1 ? "active" : "done"}>
           {step === 1 ? (
             <form className="stack" onSubmit={submitSpend}>
-              <p className="question">كم تنفق شهرياً؟</p>
+              <p className="question">محتاج كام كل شهر بأسعار النهارده؟</p>
               <input
                 className="hero-input"
                 value={spend}
                 onChange={(e) => setSpend(e.target.value)}
                 inputMode="decimal"
-                placeholder={currency === "egp" ? "0" : "0"}
+                placeholder="0"
                 autoFocus
               />
               <div className="chips">
@@ -392,7 +409,7 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
             </form>
           ) : (
             <SummaryLine
-              text={`1 · مصاريفك الشهرية: ${
+              text={`مصاريفك الشهرية · ${
                 spendValue == null
                   ? NA
                   : currency === "usd"
@@ -409,7 +426,7 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
             <p className="hint">كم سنة ناوي تستثمر؟</p>
           ) : step === 2 ? (
             <form className="stack" onSubmit={submitYears}>
-              <p className="question">كم سنة ناوي تستثمر؟</p>
+              <p className="question">فاضل كام سنة لحد التقاعد؟</p>
               <div className="chips">
                 {yearPresets.map((value) => (
                   <button
@@ -435,7 +452,7 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
             </form>
           ) : (
             <SummaryLine
-              text={`2 · مدة الاستثمار: ${yearsValue == null ? NA : `${formatNumber(yearsValue, 0)} سنة`}`}
+              text={`مدّة الاستثمار · ${yearsValue == null ? NA : `${formatNumber(yearsValue, Number.isInteger(yearsValue) ? 0 : 2)} سنة`}`}
               onEdit={() => setStep(2)}
             />
           )}
@@ -446,113 +463,152 @@ export function Retire({ stocks, usdRate }: { stocks: Stock[]; usdRate: number }
             <p className="hint">تظهر الخطة بعد المصروف والمدة.</p>
           ) : (
             <div className="stack">
-              {!chosen.length && <p>اختار من الجدول تحت عشان تحسب مثال من التوزيعات السابقة. مفيش ضمان إنها تستمر.</p>}
-              <div className="plan-head">
-                <div>
-                  <div className="muted small">الاستثمار الشهري المطلوب</div>
-                  <strong>{money(monthlyInvestEgp, currency, fx)}</strong>
-                </div>
-                {includeInflation && (
-                  <div>
-                    <div className="muted small">بالقيمة الحقيقية اليوم</div>
-                    <strong>{money(realMonthlyEgp, currency, fx)}</strong>
-                  </div>
+              <div className="payout-source">
+                {chosen.length ? (
+                  <>
+                    <strong>عائد التوزيعات السابق لاختياراتك · {formatPct(weightedYield)}</strong>
+                    <button type="button" className="quiet" onClick={() => setSelected([])}>
+                      ارجع للمثال
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <label>
+                      توزيعات سنوية بعد التقاعد ٪
+                      <input
+                        inputMode="decimal"
+                        value={yieldInput}
+                        onChange={(e) => setYieldInput(e.target.value)}
+                      />
+                    </label>
+                    <span>كل ١٪ يعني ١٠ جنيه في السنة لكل ١٬٠٠٠ جنيه. التوزيعات مش مضمونة.</span>
+                  </>
                 )}
-                <div className="result-row">
-                  <span>رأس المال المستهدف عند التقاعد</span>
-                  <strong>{money(capitalEgp, currency, fx)}</strong>
-                </div>
-                <div className="result-row">
-                  <span>الدخل الشهري المتوقع من التوزيعات الحلال</span>
-                  <strong>{money(monthlyIncomeEgp, currency, fx)}</strong>
-                </div>
-                {includeInflation && (
+              </div>
+              {issue ? (
+                <p className="error" role="alert">
+                  {issue}
+                </p>
+              ) : (
+                <div className="plan-head" aria-live="polite">
+                  <div>
+                    <div className="muted small">هتحتاج تستثمر كل شهر من دلوقتي</div>
+                    <strong>{money(monthlyInvestEgp, currency, fx)}</strong>
+                  </div>
                   <div className="result-row">
-                    <span>المصروف الشهري بعد التضخم</span>
+                    <span>مصروف شهر عند التقاعد{includeInflation ? " بعد التضخم" : ""}</span>
                     <strong>{money(futureMonthlyEgp, currency, fx)}</strong>
                   </div>
-                )}
-              </div>
-              <p className="hint">
-                رأس المال = المصروف السنوي المستهدف ÷ عائد التوزيعات المرجح لاختياراتك.
-                الاستثمار الشهري هو القسط اللازم لبلوغ ذلك الرأس مال خلال المدة عند العائد المتوقع.
-                سعر الدولار المستخدم {formatNumber(fx)} ج.م.
-              </p>
-              <div className="page-head">
-                <h2 className="step-title">توزيع الاستثمار الشهري على الأسهم اللي بتختارها للتجربة</h2>
-                <button
-                  className="quiet"
-                  type="button"
-                  onClick={() => {
-                    if (!custom) {
-                      const next: Record<string, string> = {};
-                      for (const stock of picks) next[stock.ticker] = selected.includes(stock.ticker) ? "1" : "0";
-                      setWeights(next);
-                    }
-                    setCustom(!custom);
-                  }}
-                >
-                  {custom ? "توزيع متساوٍ" : "تخصيص الأوزان"}
-                </button>
-              </div>
-              <div className="table-shell" style={{ maxHeight: "none" }}>
-                <table>
-                  <thead>
-                    <tr>
-                      {custom && <th />}
-                      <th>السهم</th>
-                      <th className="num">العائد</th>
-                      <th className="num">P/E</th>
-                      <th className="num">شهريًا</th>
-                      {custom && <th>الوزن</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {picks.map((stock) => {
-                      const on = selected.includes(stock.ticker);
-                      const amount = on && monthlyInvestEgp != null ? monthlyInvestEgp * weightOf(stock.ticker) : null;
-                      return (
-                        <tr key={stock.ticker}>
-                          {custom && (
-                            <td>
-                              <input
-                                type="checkbox"
-                                checked={on}
-                                onChange={(e) =>
-                                  setSelected((prev) =>
-                                    e.target.checked ? [...prev, stock.ticker] : prev.filter((item) => item !== stock.ticker),
-                                  )
-                                }
-                              />
-                            </td>
-                          )}
-                          <td>
-                            <div className="ticker">{stock.ticker}</div>
-                            <div className="name">{stock.name_ar}</div>
-                          </td>
-                          <td className="num">{formatPct(stock.financials.dividend_yield_pct)}</td>
-                          <td className="num">{stock.financials.pe_ratio == null ? NA : formatNumber(stock.financials.pe_ratio)}</td>
-                          <td className="num">{amount == null ? "—" : formatEgp(amount)}</td>
-                          {custom && (
-                            <td>
-                              <input
-                                value={weights[stock.ticker] ?? ""}
-                                onChange={(e) => setWeights((prev) => ({ ...prev, [stock.ticker]: e.target.value }))}
-                                disabled={!on}
-                              />
-                            </td>
-                          )}
+                  <div className="result-row">
+                    <span>رأس المال المطلوب وقتها</span>
+                    <strong>{money(capitalEgp, currency, fx)}</strong>
+                  </div>
+                  <p className="hint">
+                    عشان التوزيعات تغطّي مصاريف سنة، قسمنا مصاريف السنة على نسبة التوزيعات. بنفترض إنك بتبدأ من
+                    صفر وبتستثمر آخر كل شهر بعائد ثابت. العائد والتوزيعات ممكن يتغيّروا.
+                    {currency === "usd" && <> الدولار هنا بـ {formatNumber(fx)} ج.م.</>}
+                  </p>
+                </div>
+              )}
+              {picks.length > 0 && (
+                <>
+                  <div className="page-head">
+                    <h2 className="step-title">جرّب بتوزيعات أسهم فعلية بدل المثال</h2>
+                    <button
+                      className="quiet"
+                      type="button"
+                      onClick={() => {
+                        if (!custom) {
+                          const next: Record<string, string> = {};
+                          for (const stock of picks)
+                            next[stock.ticker] = selected.includes(stock.ticker) ? "1" : "0";
+                          setWeights(next);
+                        }
+                        setCustom(!custom);
+                      }}
+                    >
+                      {custom ? "توزيع متساوٍ" : "تخصيص الأوزان"}
+                    </button>
+                  </div>
+                  <div className="table-shell" style={{ maxHeight: "none" }}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>اختار</th>
+                          <th>السهم</th>
+                          <th className="num">العائد</th>
+                          <th className="num">P/E</th>
+                          <th className="num">شهريًا</th>
+                          {custom && <th>الوزن</th>}
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <p className="hint">العائد المرجح الحالي {formatPct(weightedYield)}. المبالغ الشهرية في الجدول بالجنيه.</p>
+                      </thead>
+                      <tbody>
+                        {picks.map((stock) => {
+                          const on = selected.includes(stock.ticker);
+                          const amount =
+                            on && !issue && monthlyInvestEgp != null
+                              ? monthlyInvestEgp * weightOf(stock.ticker)
+                              : null;
+                          return (
+                            <tr key={stock.ticker}>
+                              <td>
+                                <input
+                                  aria-label={"اختار " + stock.ticker}
+                                  type="checkbox"
+                                  checked={on}
+                                  onChange={(e) => {
+                                    const checked = e.target.checked;
+                                    if (checked && !parsePositive(weights[stock.ticker] ?? ""))
+                                      setWeights((prev) => ({ ...prev, [stock.ticker]: "1" }));
+                                    setSelected((prev) =>
+                                      checked
+                                        ? [...prev, stock.ticker]
+                                        : prev.filter((item) => item !== stock.ticker),
+                                    );
+                                  }}
+                                />
+                              </td>
+                              <td>
+                                <div className="ticker">{stock.ticker}</div>
+                                <div className="name">{stock.name_ar}</div>
+                              </td>
+                              <td className="num">{formatPct(stock.financials.dividend_yield_pct)}</td>
+                              <td className="num">
+                                {stock.financials.pe_ratio == null
+                                  ? NA
+                                  : formatNumber(stock.financials.pe_ratio)}
+                              </td>
+                              <td className="num">{amount == null ? "—" : formatEgp(amount)}</td>
+                              {custom && (
+                                <td>
+                                  <input
+                                    aria-label={"وزن " + stock.ticker}
+                                    value={weights[stock.ticker] ?? ""}
+                                    onChange={(e) =>
+                                      setWeights((prev) => ({ ...prev, [stock.ticker]: e.target.value }))
+                                    }
+                                    disabled={!on}
+                                  />
+                                </td>
+                              )}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="hint">
+                    المبالغ الشهرية في الجدول بالجنيه. التوزيعات السابقة مش ضمان للمستقبل.
+                  </p>
+                </>
+              )}
             </div>
           )}
         </Step>
       </div>
+      <NotebookLink className="book-link" href="/#future">
+        جرّب تأثير المدة على مدّخراتك
+      </NotebookLink>
     </section>
   );
 }

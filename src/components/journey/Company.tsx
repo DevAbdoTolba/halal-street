@@ -1,3 +1,4 @@
+import { PriceTrail } from "@/components/PriceTrail";
 import { NotebookLink } from "@/components/NotebookHeader";
 
 import type { Stock } from "@/lib/types";
@@ -8,9 +9,7 @@ export function CompanyStory({ stock: s, onClose }: { stock: Stock; onClose: () 
   const f = s.financials;
   return (
     <div className="company-story">
-      <div className="quote-heading">
-        {formatEgp(f.price_egp)} <small>للسهم</small>
-      </div>
+      <PriceTrail key={s.ticker} ticker={s.ticker} />
       <p>{s.valuation_summary_ar.split(". ")[0]}.</p>
       {eligible(s) && (f.price_egp ?? 0) > 0 ? (
         <a className="book-action" onClick={onClose} href={"#paper/" + s.ticker}>

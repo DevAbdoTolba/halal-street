@@ -108,7 +108,7 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
   const [selected, setSelected] = useState<Stock | null>(null);
   const [drawerAdd, setDrawerAdd] = useState(false);
   const [purifyTicker, setPurifyTicker] = useState("");
-  const [marketSymbol, setMarketSymbol] = useState("COMI");
+
   const [stockView, setStockView] = useState<StockView>("beginner");
   function openTab(next: Tab) {
     window.location.hash = next;
@@ -467,8 +467,8 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
         {tab === "market" && (
           <MarketDesk
             stocks={stocks}
-            key={tool}
-            initialSymbol={tool === "gold" ? "XAUUSD" : marketSymbol}
+            key={tool + ticker}
+            initialSymbol={tool === "gold" ? "XAUUSD" : stocks.find(s=>s.ticker===ticker)?.ticker ?? "EGAL"}
             goldLocal={{
               gold_24k_egp_per_gram: metadata.gold_24k_egp_per_gram,
               gold_21k_egp_per_gram: metadata.gold_21k_egp_per_gram,
@@ -543,9 +543,8 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
             openTab("purify");
           }}
           onChart={() => {
-            setMarketSymbol(selected.ticker);
+            window.location.hash = "market/"+selected.ticker;
             setSelected(null);
-            openTab("market");
           }}
           onNote={async (body) => {
             const res = await fetch("/api/notes", {
@@ -913,7 +912,7 @@ function StockDrawer({
             {watched ? "في المتابعة" : "متابعة"}
           </button>
           <button className="ghost" type="button" onClick={onChart}>
-            فتح الرسم
+            استكشف باقي الأسهم
           </button>
         </div>
         {adding && (

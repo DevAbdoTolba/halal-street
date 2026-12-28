@@ -8,6 +8,7 @@ import {
   Sparkles,
   Lightbulb,
   Trophy,
+  Map as MapIcon,
   RotateCcw,
   LockKeyhole,
 } from "lucide-react";
@@ -34,6 +35,7 @@ import { type Ledger, parseMoney } from "@/lib/ledger";
 import { Badge, Street, chapterIndex } from "./Artwork";
 import { limits } from "@/lib/criteria";
 import { pillars } from "@/lib/practice";
+import { Promotion } from "./Promotion";
 import { Practice, Context, Pillar, SoundToggle } from "./Practice";
 import { Workshop } from "./Workshop";
 import { fmt } from "./Controls";
@@ -97,7 +99,15 @@ function Level({ m, gained = 0 }: { m: Mastery; gained?: number }) {
 }
 
 const medalIcons: Lesson[] = ["safety", "gold", "future", "risk"];
-export function MapPage({ ledger, badges = false }: { ledger: Ledger; badges?: boolean }) {
+export function MapPage({
+  ledger,
+  badges = false,
+  openGuide,
+}: {
+  openGuide: () => void;
+  ledger: Ledger;
+  badges?: boolean;
+}) {
   const m = ledger.mastery;
   const { stamped, points } = report(m);
   const active = suggest(ledger);
@@ -105,6 +115,12 @@ export function MapPage({ ledger, badges = false }: { ledger: Ledger; badges?: b
     <main className="quest-page book-width">
       <div className="level-flex">
         <h1>{badges ? "أوسمتي" : "رحلتي"}</h1>
+        {!badges && (
+          <button className="book-link" onClick={openGuide}>
+            <MapIcon size={18} />
+            خريطة الأركان
+          </button>
+        )}
         <a className="book-link" href={badges ? "#journey" : "#badges"}>
           {badges ? (
             <>
@@ -158,8 +174,12 @@ export function MapPage({ ledger, badges = false }: { ledger: Ledger; badges?: b
               <Street id={active} />
               <span>
                 <small>
-                  {m[active] || ledger.journey.active === active ? "كمّل من هنا" : "أول خطوة"} ·{" "}
-                  {xp[nextTier(m, active)]} XP
+                  {rank(m, active)
+                    ? "المستوى الجاي"
+                    : m[active] || ledger.journey.active === active
+                      ? "كمّل من هنا"
+                      : "أول خطوة"}{" "}
+                  · {ranks[nextTier(m, active)]} · {xp[nextTier(m, active)]} XP
                 </small>
                 <b>{storyNames[active]}</b>
               </span>
@@ -248,7 +268,10 @@ function Timeline({ answer, t }: { answer: number; t: Tier }) {
 export function Challenge({ ledger, commit, id, t }: { id: Lesson; t: Tier } & Props) {
   const [input, enter] = useState(""),
     [hint, showHint] = useState(false);
-  const [result, show] = useState<{ ok: boolean; answer: number; points: number } | null>(null);
+  const [result, show] = useState<{ ok: boolean; answer: number; points: number } | null>(() => {
+    const saved = ledger.mastery[id]?.solved[t];
+    return saved === undefined ? null : { ok: true, answer: saved, points: 0 };
+  });
   const [testing, setTesting] = useState(false);
   const [ready, setReady] = useState(false);
   const [sound, setSound] = useState(() => {
@@ -396,7 +419,7 @@ export function Challenge({ ledger, commit, id, t }: { id: Lesson; t: Tier } & P
               ? "وسام " + chapter.name + " ال" + ranks[medal - 1]
               : result.points
                 ? "قرار في محلّه!"
-                : "حلّيتها صح!"}
+                : "حلّيت المستوى ده قبل كده"}
           </h2>
           {result.points > 0 && (
             <div className="xp-burst">
@@ -408,9 +431,17 @@ export function Challenge({ ledger, commit, id, t }: { id: Lesson; t: Tier } & P
               ))}
             </div>
           )}
+          {!result.points && (
+            <p>
+              {q.story} {q.ask}{" "}
+              <b>إجابتك · {q.labels?.[result.answer] ?? fmt(result.answer) + " " + q.unit}</b>
+            </p>
+          )}
           {id === "future" && <Timeline answer={result.answer} t={t} />}
           <p>{q.why}</p>
-          {points - result.points < thresholds[level] && <b>طلعت للمستوى {level + 1}!</b>}
+          {points - result.points < thresholds[level] && (
+            <Promotion level={level} points={points} gain={result.points} />
+          )}
           <Level m={m} gained={result.points} />
           {id === "invest" ? (
             <NotebookLink className="book-action" href="/tools#screener">
@@ -419,7 +450,7 @@ export function Challenge({ ledger, commit, id, t }: { id: Lesson; t: Tier } & P
             </NotebookLink>
           ) : next ? (
             <a className="book-action" href={challengeURL(m, next)}>
-              {storyNames[next]}
+              {storyNames[next]} · {ranks[nextTier(m, next)]}
               <ArrowLeft size={18} />
             </a>
           ) : (
@@ -432,10 +463,15 @@ export function Challenge({ ledger, commit, id, t }: { id: Lesson; t: Tier } & P
               كمّل رحلتك
             </a>
           )}
-          {t < 2 && next !== id && (
+          {t < 2 && t + 1 === count && next !== id && (
             <a className="book-link" href={challengeURL(m, id, (t + 1) as Tier)}>
               جرّب المستوى ال{ranks[t + 1]}
             </a>
+          )}
+          {!result.points && (
+            <button className="book-link" onClick={() => stage(false)}>
+              راجع الدرس
+            </button>
           )}
           <button
             className="book-link"

@@ -10,6 +10,8 @@ import {
   ChevronDown,
   GraduationCap,
 } from "lucide-react";
+import snapshot from "../../data/egx_closes.json";
+import { closes } from "@/lib/price-trail";
 import { eligible } from "@/lib/criteria";
 import type { Stock, HistoryPoint, PortfolioPayload } from "@/lib/types";
 import type { PaperPayload } from "@/lib/paper";
@@ -116,6 +118,12 @@ function priceTrend(stock: Stock, data: History | null, dates: HistoryPoint[]) {
     (line) => line.symbol === stock.ticker || line.symbol === stock.yahoo_symbol,
   );
   if (daily) return { values: daily.values, label: "إقفال يومي · " + daily.end };
+  const saved = closes(
+    snapshot.dates,
+    (snapshot.closes as Record<string, (number | null)[]>)[stock.ticker],
+  ).slice(-22);
+  if (saved.length > 1)
+    return { values: saved.map((p) => p.close), label: saved.length + " جلسة · " + saved.at(-1)!.time };
   const values = dates.slice(-12).map((d) => d.levels[stock.ticker + "_close_egp"]);
   if (values.length > 1 && values.every((n) => n > 0))
     return { values, label: "إقفال شهري · " + dates.at(-1)!.date };

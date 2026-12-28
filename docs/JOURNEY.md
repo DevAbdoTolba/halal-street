@@ -19,16 +19,19 @@ Money inputs accept up to two decimal places, including Arabic and Persian digit
 | `/#screen`, `/tools#screener` | Compare the simplified ratios with a company. Inspect the data period. Read the explanation before opening advanced metrics. The company data requires the existing pledge. |
 | `/tools#paper/EGAL` | Edit quantity, review the split, tap the price-drop row, then go back. Verify the quantity remains and no trade is submitted. Confirm a practice trade only in a test account. Practice orders use the stored quote without fees. No order reaches a broker. |
 | `/tools#time` | The bundled EGAL series rebased to EGP 1,000 in December 2025 reaches 972.40 in February 2026 and 1,234.01 in December 2026. These are fixture checks, not independently verified prices. |
-| `/#invest`, `/#future` | Check the broker register, simulated fees, zero and negative return, delayed start and inflation. The advanced distribution tool at `/tools#retire` starts with no selected companies. |
+| `/#invest`, `/#future` | Check the broker register, simulated fees, zero and negative return, delayed start and inflation. The advanced distribution tool at `/tools#retire` starts with an editable example of a 4% annual payout and no securities selected. Selecting companies switches to the weighted historical yield. Set all custom weights to zero to check the inline error. With no inflation or growth, EGP 30,000 monthly spending and 20 years to save, the 4% example needs EGP 37,500 per month. |
 | `/#risk-lab`, `/#split` | A 50% loss takes a 100% gain to recover. Compare cash with correlated company losses. Allocate only the surplus after emergency funding. The old `/tools#path` address opens this planner. |
 | `/#home`, `/#journey` | Add two dated check-ins, set a goal, skip a suggestion, reload, export, and restore in a fresh browser. Test keyboard input, reduced motion, dark mode, and a narrow phone. |
 
 ## Story challenges
 
+- On a fresh browser, open `/#journey` or a direct challenge. The four branches link to lessons and tools. The introduction includes optional English videos from [TED-Ed](https://www.youtube.com/watch?v=p7HKvqRI_Bo) and [Ray Dalio](https://www.youtube.com/watch?v=PHe0bXAIuk0). Links open externally without loading an embedded player. Reopen the map from «خريطة الأركان».
+- Solve juice-shop Bronze, then open Silver. Check that converting shares to a percentage replaces the ticket game. Gold introduces dilution. Reload a solved tier to review the saved answer. A new level triggers one celebration, with a still version for reduced motion. Replays award zero points.
+
 - Open `/#journey`, then `/#challenge/future/0`. EGP 20,000 a month lasts 150 months. EGP 15,000 lasts all 180. Try the second tier with EGP 7,000 and 10% annual inflation. Try the same amount on gold with EGP 500,000 protected. It falls short.
-- Each correct solution earns 50, 75 or 125 XP once per story and tier. Hints, trades and visiting a calculator earn nothing. Repeat after reloading. All 13 stories total 3,250 XP. Progress and ranks are personal and local. `/#badges` shows the highest medal earned in each story.
+- Each correct solution earns 50, 75 or 125 XP once per story and tier. Hints, trades and visiting a calculator earn nothing. Repeat after reloading. All 13 stories total 3,250 XP. Progress and ranks are personal and local. `/#badges` shows one medal per pillar. Silver requires clearing every silver exam in that pillar. Gold requires clearing every gold exam.
 - At `/#risk` choose a split, see the shock and compare the cost of fixing the bike. At `/#risk-lab` change the loss from 43% to 71% and verify that the controls stay put.
-- Reveal a different skyline with seven sun taps. Five folded-corner taps reveal the inflation example. Starting with exactly EGP 1 reveals a coin. Solve one challenge from each chapter for the special stamp.
+- Reveal a different skyline with seven sun taps. Five folded-corner taps reveal the inflation example. Starting with exactly EGP 1 reveals a coin. Earn all four gold medals for the special stamp.
 
 ## Market and account history
 
@@ -39,6 +42,8 @@ Money inputs accept up to two decimal places, including Arabic and Persian digit
 
 ## Practice trading
 
+- Open `/tools#market/EGAL`, its company sheet or `/tools#paper/EGAL`. Select 5, 22, 66 or all available sessions and drag or use arrow keys. Changes are relative to the first displayed close. Scrubbing must leave the order total unchanged.
+- The chart uses delayed Yahoo Finance closes when current enough. The fallback in `data/egx_closes.json` contains [Stock Analysis EGX history](https://stockanalysis.com/quote/egx/EGAL/history/) through the bundled quote session. Substitute the ticker in the source URL. When updating the bundled quotes, align the closing price column to ascending session dates, using nulls for missing trades. The test suite verifies that each final close matches the bundled quote. These are historical prices, excluding dividends and fees.
 - The order page focuses on quantity. The next screen shows the full position after the proposed order, including any earlier shares. Only confirmation submits an order. Opening a review URL without the matching in-memory draft returns to editing.
 - In the review, tap the price-change row to adjust a hypothetical move between −50% and +50%. The other holdings stay fixed. A 20% drop in a stock making up 30.4% of the account reduces total account value by roughly 6.08%. A missing quote suppresses account percentages.
 - Open «حسابي» for positions, sales, trade history and reset. «عن المحاكاة والأسعار» contains the data timestamp, methodology and disclaimer. With reduced motion enabled, totals and the allocation ring update immediately.

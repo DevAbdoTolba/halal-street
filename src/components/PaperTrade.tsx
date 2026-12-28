@@ -1,5 +1,6 @@
 "use client";
 
+import { PriceTrail } from "@/components/PriceTrail";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, GraduationCap, Minus, Plus, Wallet } from "lucide-react";
 import { track } from "@/lib/analytics-client";
@@ -198,6 +199,7 @@ export function PaperTrade({ stocks, ticker = "", scene = "" }: Props) {
         {view === "edit" && current && (
           <>
             <CompanyLine stock={current} selected href={base + (selling ? "/pick-sell" : "/pick")} />
+            <PriceTrail ticker={current.ticker} />
             {held > 0 && eligible(current) && (
               <nav aria-label="نوع العملية" className="train-tabs" data-selling={selling}>
                 <a href={base} aria-current={!selling ? "page" : undefined}>

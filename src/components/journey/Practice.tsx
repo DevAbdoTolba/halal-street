@@ -17,6 +17,8 @@ import { challengeURL, rank, runway, type Mastery, type Tier } from "@/lib/chall
 import { Sheet } from "../NotebookForms";
 import { fmt } from "./Controls";
 import { Street, chapterIndex } from "./Artwork";
+import { Watch } from "./Guide";
+import { NextLesson } from "./NextLesson";
 import { Reading } from "../Reading";
 
 export function Pillar({ index, m }: { index: number; m: Mastery }) {
@@ -38,6 +40,7 @@ export function Pillar({ index, m }: { index: number; m: Mastery }) {
             <h3>{info.purpose}</h3>
             <p>{info.action}</p>
             <p>{info.decision}</p>
+            <Watch stocks={index === 2} />
             <a href={challengeURL(m, next)} onClick={() => toggle(false)} className="book-action">
               جرّب الركن ده <ArrowLeft size={17} />
             </a>
@@ -288,62 +291,71 @@ export function Practice({
   return (
     <>
       {id !== "screen" && id !== "split" && <Street id={id} />}
-      <p className="story-copy">{briefing[id]}</p>
-      {id === "screen" ? (
-        <Inspection t={t} done={done} />
-      ) : id === "split" ? (
-        <Envelopes done={done} />
+      {t !== 0 && id !== "future" ? (
+        <NextLesson id={id} t={t} />
       ) : (
-        a && (
-          <div className="practice-card">
-            <b>{a.goal}</b>
-            <div className="between">
-              <span>
-                {collecting
-                  ? id === "shop"
-                    ? "كل تذكرة فيها سهمين"
-                    : id === "invest"
-                      ? "المس كل سهم تشتريه"
-                      : "المس الشنط عشان تجمعها"
-                  : a.label}
-              </span>
-              <strong>{units ? fmt(units * a.step) + " " + a.unit : "اختار تحت"}</strong>
-            </div>
-            {collecting ? (
-              <Collect id={id} count={a.count} step={a.step} choose={choose} />
-            ) : (
-              <div
-                className="unit-grid"
-                role="group"
-                aria-label={a.label}
-                style={{ gridTemplateColumns: "repeat(" + Math.ceil(a.count / 2) + ",1fr)" }}
-              >
-                {Array.from({ length: a.count }, (_, i) => i + 1).map((n) => (
-                  <button
-                    key={n}
-                    className={n <= units ? "funded" : ""}
-                    aria-pressed={units === n}
-                    onClick={() => choose(n)}
+        <>
+          <p className="story-copy">{briefing[id]}</p>
+          {id === "screen" ? (
+            <Inspection t={t} done={done} />
+          ) : id === "split" ? (
+            <Envelopes done={done} />
+          ) : (
+            a && (
+              <div className="practice-card">
+                <b>{a.goal}</b>
+                <div className="between">
+                  <span>
+                    {collecting
+                      ? id === "shop"
+                        ? "كل تذكرة فيها سهمين"
+                        : id === "invest"
+                          ? "المس كل سهم تشتريه"
+                          : "المس الشنط عشان تجمعها"
+                      : a.label}
+                  </span>
+                  <strong>{units ? fmt(units * a.step) + " " + a.unit : "اختار تحت"}</strong>
+                </div>
+                {collecting ? (
+                  <Collect id={id} count={a.count} step={a.step} choose={choose} />
+                ) : (
+                  <div
+                    className="unit-grid"
+                    role="group"
+                    aria-label={a.label}
+                    style={{ gridTemplateColumns: "repeat(" + Math.ceil(a.count / 2) + ",1fr)" }}
                   >
-                    {fmt(n * a.step)}
-                  </button>
-                ))}
+                    {Array.from({ length: a.count }, (_, i) => i + 1).map((n) => (
+                      <button
+                        key={n}
+                        className={n <= units ? "funded" : ""}
+                        aria-pressed={units === n}
+                        onClick={() => choose(n)}
+                      >
+                        {fmt(n * a.step)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <Impact id={id} t={t} units={units} />
+                <div role="status" className={"live-plan" + (result?.ok ? " achieved" : "")}>
+                  <strong>
+                    {result?.ok && <Check size={18} />}
+                    {result?.value ?? "جرّب رقم"}
+                  </strong>
+                  <span>{result?.feedback ?? "غيّر اختيارك وشوف النتيجة فورًا."}</span>
+                </div>
               </div>
-            )}
-            <Impact id={id} t={t} units={units} />
-            <div role="status" className={"live-plan" + (result?.ok ? " achieved" : "")}>
-              <strong>
-                {result?.ok && <Check size={18} />}
-                {result?.value ?? "جرّب رقم"}
-              </strong>
-              <span>{result?.feedback ?? "غيّر اختيارك وشوف النتيجة فورًا."}</span>
-            </div>
-          </div>
-        )
+            )
+          )}
+        </>
       )}
       <button className="book-action" disabled={!ready} onClick={start}>
         اختبر نفسك <ArrowLeft size={18} />
       </button>
+      {["shop", "profits", "price", "invest", "inflation", "split"].includes(id) && (
+        <Watch stocks={id !== "inflation" && id !== "split"} />
+      )}
       {id === "screen" && <RuleSource />}
       {id === "cover" && (
         <details className="definition">

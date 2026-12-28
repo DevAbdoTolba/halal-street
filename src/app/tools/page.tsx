@@ -50,7 +50,7 @@ const groups = [
     items: [
       ["portfolio", "المحفظة", Wallet],
       ["screener", "فحص الأسهم", Search],
-      ["market", "السوق والرسوم", ChartCandlestick],
+      ["market", "حركة الأسعار", ChartCandlestick],
       ["gold", "الذهب", Coins],
     ],
   },
