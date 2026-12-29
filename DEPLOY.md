@@ -24,17 +24,17 @@ Analytics provider selection, the env table, and per-provider examples are in [`
 
 Owner dashboard: `/analytics`. Manual refresh and owner login use `OWNER_TOKEN` or `OWNER_PASSWORD`.
 
-## Vercel
+## Vercel + Neon
 
-1. Import `DevAbdoTolba/halal-street`.
-2. أضف متغيرات البيئة أعلاه. Vercel يضبط `VERCEL` تلقائياً.
-3. Deploy. أمر البناء: `npm run build`.
-4. في GitHub أضف `APP_URL` و`CRON_SECRET` حتى يعمل التحديث المجدول، لأن خادم Vercel لا يبقى يعمل طوال اليوم.
+- في إعدادات المشروع استخدم Node.js 24 واربط قاعدة Neon في فرانكفورت. خليك على نفس رابط الموقع بعد النشر عشان تسجيلات المتصفح تفضل متاحة.
+- قبل تغيير الموقع، من إعدادات «دفتري» اضغط «نزّل نسخة احتياطية»، وعلى الموقع الجديد اختار «استرجع نسخة من ملف». النسخة دي مش بتشمل بيانات المحفظة والتداول المخزنة على الخادم.
 
-1. Import the repo.
-2. Add the env vars above. Vercel sets `VERCEL` itself.
-3. Deploy with build command `npm run build`.
-4. Add GitHub secrets `APP_URL` and `CRON_SECRET` so the scheduled refresh still runs. The in-process scheduler does not stay alive on serverless.
+1. Use a Next.js project with Node.js 24. Vercel functions run in Frankfurt next to the Neon database. Use an empty database on the first deployment. Keep previews on separate branches with their own environment variables.
+2. Set production secrets in Vercel. Use the pooled Neon URI for `DATABASE_URL`. Setup derives the direct Neon host for migrations and seeding. Both use verified TLS. Set `DATABASE_URL_UNPOOLED` only to supply a separate migration connection. Set a strong random `CRON_SECRET`. Owner login is disabled unless `OWNER_PASSWORD` or `OWNER_TOKEN` is configured. Keep these values out of git, client code and build logs.
+3. The build in `vercel.json` runs the migrations and seeds the bundled market data once. Missing production connection settings or cron credentials stop the build. No Grok database credentials are needed to start a fresh instance.
+4. Two daily Vercel Cron triggers run in the 08:00 and 12:00 UTC hours. The server checks Cairo time, skips Friday and Saturday and ignores completed slots. Vercel adds the bearer token. Leave the alternative GitHub Actions scheduler disabled for this URL.
+5. Check `/api/bootstrap` for 45 stocks and 132 monthly observations on the first build. An anonymous request to `/api/cron/refresh` must return HTTP 401. Use two separate browser profiles to check that test notes and practice balances stay separate.
+6. The new origin cannot read local storage or visitor cookies from the previous domain. Use the notebook backup and restore controls before retiring the old site. Migrating existing server data requires a separate export and an account mapping. Never publish an export as a project asset.
 
 ## Netlify
 

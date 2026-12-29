@@ -146,16 +146,18 @@ export async function fetchYahooDaily(symbol: string): Promise<OhlcBar[]> {
 }
 
 async function saveBars(symbol: string, bars: OhlcBar[], source: string) {
-  for (const bar of bars) {
-    await sql(
-      `insert into ohlc_bars (symbol, timeframe, bar_time, open, high, low, close, volume, source, fetched_at)
-       values ($1, 'D', $2, $3, $4, $5, $6, $7, $8, now())
-       on conflict (symbol, timeframe, bar_time) do update set
-         open = excluded.open, high = excluded.high, low = excluded.low, close = excluded.close,
-         volume = excluded.volume, source = excluded.source, fetched_at = now()`,
-      [symbol, bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume, source],
-    );
-  }
+  // One round trip per symbol, even when the provider returns ten years of sessions.
+  const unique = new Map(bars.map((bar) => [bar.time, bar]));
+  if (!unique.size) return;
+  await sql(
+    `insert into ohlc_bars (symbol, timeframe, bar_time, open, high, low, close, volume, source, fetched_at)
+     select $1, 'D', b."time", b.open, b.high, b.low, b.close, b.volume, $2, now()
+       from jsonb_to_recordset($3::jsonb) as b("time" text, open float8, high float8, low float8, close float8, volume float8)
+     on conflict (symbol, timeframe, bar_time) do update set
+       open = excluded.open, high = excluded.high, low = excluded.low, close = excluded.close,
+       volume = excluded.volume, source = excluded.source, fetched_at = now()`,
+    [symbol, source, JSON.stringify([...unique.values()])],
+  );
 }
 
 async function readBars(symbol: string): Promise<OhlcBar[]> {

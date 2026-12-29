@@ -2,7 +2,6 @@
 
 import { NotebookLink } from "@/components/NotebookHeader";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { HistoryChart } from "@/components/HistoryChart";
 import { Finance } from "@/components/FinanceFlow";
 import { Glossary } from "@/components/Glossary";
@@ -345,9 +344,9 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
             </button>
           )}
           {(canAnalytics || ownerLogin) && (
-            <Link className="quiet" href="/analytics">
+            <NotebookLink className="quiet" href="/analytics">
               الإحصائيات
-            </Link>
+            </NotebookLink>
           )}
         </div>
         {refreshNote && <p className="hint">{refreshNote}</p>}
@@ -357,7 +356,7 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
   const disclosure = (
     <>
         دفتر · بيانات إقفال 24 ديسمبر 2026 من مصادر سوق عامة، مع تحديث أسعار Yahoo Finance بتأخر يقارب 15 دقيقة.
-        التحديث التلقائي يوم الأحد–الخميس عند 10:05 و14:35 بتوقيت القاهرة. للاستخدام الشخصي والفحص، وليست توصية وساطة.
+        بنحاول نحدّث الأسعار مرتين في أيام التداول من الأحد للخميس. راجع تاريخ آخر إقفال. للاستخدام الشخصي والفحص، وليست توصية وساطة.
         القيم غير المتوفرة تظهر «غير متاح».
         {viewerName ? ` المستخدم: ${viewerName}.` : ""}
         {" "}

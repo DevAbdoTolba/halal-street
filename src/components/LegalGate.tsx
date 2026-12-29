@@ -1,5 +1,6 @@
 "use client";
 
+import { replayAllowed, saveReplayChoice, signalReplayConsent } from "@/lib/clarity-consent";
 import { FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   formatPledgeDate,
@@ -18,6 +19,8 @@ type LegalGateProps = {
 export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
   const titleId = useId();
   const modal = useRef<HTMLDialogElement>(null);
+  const [replay, setReplay] = useState(replayAllowed);
+  const offerReplay = Boolean(typeof window !== "undefined" && window.__daftarAnalytics?.clarityId);
   const [error, setError] = useState("");
   const [name, setName] = useState("");
   const [leaving, setLeaving] = useState(false);
@@ -36,12 +39,26 @@ export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
     window.setTimeout(onClose, 180);
   }, [leaving, onClose]);
 
+  function saveReview() {
+    if (!offerReplay || replay === replayAllowed()) return dismiss();
+    try {
+      saveReplayChoice(replay);
+    } catch {
+      setError("تعذّر حفظ اختيارك في المتصفح.");
+      return;
+    }
+    if (!replay) signalReplayConsent(false);
+    // A fresh document unloads replay completely after withdrawal.
+    window.location.reload();
+  }
+
   function submit(event?: FormEvent) {
     event?.preventDefault();
     if (reviewing || !valid || leaving) return;
     let saved: LegalPledge;
     try {
       saved = writeLegalPledge(name);
+      if (offerReplay) saveReplayChoice(replay);
     } catch {
       setError("تعذّر حفظ الإقرار. فعّل تخزين البيانات في المتصفح وحاول تاني.");
       return;
@@ -96,21 +113,31 @@ export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
               <strong>لا توجد تعاملات مالية على الدفتر:</strong> لا يستقبل الدفتر أي أموال أو تحويلات أو بيانات بنكية، ولا يتم عبره أي تداول حقيقي.
             </li>
             <li>
-              <strong>إحصائيات استخدام مجهولة:</strong> تُجمع إحصائيات استخدام مجهولة لتحسين الدفتر. عدّ الزوار لا يعتمد على ملفات تعريف ارتباط، ولا تُحفظ بيانات شخصية.
+              <strong>إحصائيات الاستخدام</strong> بنعدّ الزيارات واستخدام الأدوات عشان نحسّن دفتر. اسمك وأرقامك المالية مش جزء من الإحصائيات.
             </li>
             <li>
               <strong className="legal-critical-text">إخلاء مسؤولية تام ونهائي:</strong> أتحمّل وحدي كامل المسؤولية عن أي قرار أتخذه، وأُخلي مسؤولية القائمين على الدفتر إخلاءً تاماً ونهائياً عن أي خسارة مالية أو ضرر مباشر أو غير مباشر أو ضياع منفعة أو أي تلفيات قد تنتج عن استخدام الدفتر أو الاعتماد على بياناته.
             </li>
           </ul>
 
+          {offerReplay && (
+            <label className="replay-choice">
+              <input type="checkbox" checked={replay} onChange={e => setReplay(e.target.checked)} />
+              <span>
+                <strong>أسمح بتسجيل تفاعلي مع الأدوات (اختياري)</strong><br />
+                Microsoft Clarity بيستخدم ملفات تعريف الارتباط وبيسجّل الضغط والتمرير مع إخفاء البيانات المالية.
+                تقدر تغيّر اختيارك من «إقرار إخلاء المسؤولية».
+              </span>
+            </label>
+          )}
           {reviewing ? (
             <div className="legal-review">
               <p>
                 وُقّع الإقرار باسم <strong>{pledge.name}</strong>
                 <span> · {formatPledgeDate(pledge.signedAt)}</span>
               </p>
-              <button className="primary legal-confirm" type="button" onClick={dismiss}>
-                العودة إلى الأداة
+              <button className="primary legal-confirm" type="button" onClick={saveReview}>
+                {offerReplay && replay !== replayAllowed() ? "احفظ اختياري وارجع" : "العودة إلى الأداة"}
               </button>
             </div>
           ) : (

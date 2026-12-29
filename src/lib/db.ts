@@ -1,9 +1,10 @@
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+import { postgresUrl } from "./postgres-url";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
-const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+const published = Boolean(process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL);
 const cache = globalThis as unknown as { dbPool?: pg.Pool; dbLocal?: Promise<PGlite> };
 
 export async function sql<T = Record<string, unknown>>(
@@ -12,16 +13,17 @@ export async function sql<T = Record<string, unknown>>(
 ): Promise<T[]> {
   if (databaseUrl !== "") {
     cache.dbPool ??= new pg.Pool({
-      connectionString: databaseUrl,
+      connectionString: postgresUrl(databaseUrl),
       max: 5,
-      ssl: /sslmode=require/i.test(databaseUrl) ? { rejectUnauthorized: false } : undefined,
+      connectionTimeoutMillis: 12000,
+      idleTimeoutMillis: 10000,
     });
     return (await cache.dbPool.query(text, params)).rows as T[];
   }
   const building =
     process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";
   if (published && !building) {
-    throw new Error("DATABASE_URL is not set: declare the database in cursor-app.json and publish again");
+    throw new Error("DATABASE_URL is required on a published host");
   }
   cache.dbLocal ??= startLocal().catch((error: unknown) => {
     cache.dbLocal = undefined;

@@ -1,0 +1,9 @@
+.pglite
+.env*
+.git
+.next
+.vercel
+node_modules
+*.tsbuildinfo
+coverage
+*.log
