@@ -17,7 +17,7 @@ declare global {
     clarity?: (...args: unknown[]) => void;
     umami?: { track: (name: string, props?: Record<string, string>) => void };
     plausible?: (name: string, options?: { props?: Record<string, string> }) => void;
-    daftarTrack?: (name: string, props?: Props) => void;
+    daftarTrack?: (name: string) => void;
     __daftarPath?: string;
     __daftarAnalytics?: ClientAnalyticsConfig;
   }
@@ -166,7 +166,7 @@ function fanout(name: string, props: Record<string, string>) {
     // Provider script is optional.
   }
   try {
-    window.daftarTrack?.(name, props);
+    window.daftarTrack?.(name);
   } catch {
     // Provider script is optional.
   }

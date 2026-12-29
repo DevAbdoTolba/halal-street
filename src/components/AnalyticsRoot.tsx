@@ -99,15 +99,23 @@ async function loadProviders(config: ClientAnalyticsConfig) {
       import("@vercel/analytics")
         .then((mod) => {
           if (!flags.__daftarVercelAnalytics) {
-            mod.inject();
+            mod.inject({
+              beforeSend(event) {
+                const url = new URL(event.url, window.location.origin);
+                if (url.pathname === "/analytics") return null;
+                // Only report the page, never a ticker, search term or other URL input.
+                return { ...event, url: url.origin + url.pathname };
+              },
+            });
             flags.__daftarVercelAnalytics = true;
           }
-          window.daftarTrack = (name, props) => {
-            mod.track(name, props as Record<string, string>);
-          };
+          // Events can have user-entered text. Keep only their fixed names.
+          window.daftarTrack = (name) => mod.track(name);
         })
         .catch(() => undefined),
     );
+  }
+  if (config.vercel && process.env.NEXT_PUBLIC_VERCEL_SPEED_INSIGHTS === "1") {
     jobs.push(
       import("@vercel/speed-insights")
         .then((mod) => {

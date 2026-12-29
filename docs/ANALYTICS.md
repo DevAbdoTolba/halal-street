@@ -96,6 +96,8 @@ env:
 
 ### Vercel
 
+Enable Web Analytics in the Vercel project and deploy with both provider lists set to `builtin,clarity,vercel` to keep all three providers. The Vercel integration starts after the financial tools disclaimer is accepted. It excludes the owner page, strips query strings and hashes, and sends only event names. Speed Insights is independent and requires `NEXT_PUBLIC_VERCEL_SPEED_INSIGHTS=1` plus activation in Vercel.
+
 Project → Settings → Environment Variables. أضف القيم لـ Production. Preview يبقى بلا جمع ما دام `ANALYTICS_DISABLE_IN_DEV` على وضعه الافتراضي.
 
 ### Netlify
