@@ -2,7 +2,6 @@
 
 import { NotebookLink } from "@/components/NotebookHeader";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { HistoryChart } from "@/components/HistoryChart";
 import { Finance } from "@/components/FinanceFlow";
 import { Glossary } from "@/components/Glossary";
@@ -345,9 +344,9 @@ export function DaftarApp({ tool, ticker, scene }: { tool: Tab; ticker?:string; 
             </button>
           )}
           {(canAnalytics || ownerLogin) && (
-            <Link className="quiet" href="/analytics">
+            <NotebookLink className="quiet" href="/analytics">
               الإحصائيات
-            </Link>
+            </NotebookLink>
           )}
         </div>
         {refreshNote && <p className="hint">{refreshNote}</p>}

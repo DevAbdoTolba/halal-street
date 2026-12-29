@@ -895,6 +895,18 @@ details.group summary {
   cursor: not-allowed;
   transform: none;
 }
+.replay-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+  font-size: .9rem;
+  cursor: pointer;
+  margin-block: 12px;
+}
+.replay-choice strong { color: var(--ink); }
+.replay-choice input { flex: none; width: 21px; height: 21px; margin-top: 3px; }
 .legal-review { display: grid; gap: 12px; }
 .legal-review p { margin: 0; color: var(--muted); line-height: 1.7; }
 .footer-link {

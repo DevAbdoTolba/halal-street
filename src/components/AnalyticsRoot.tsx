@@ -1,5 +1,7 @@
 "use client";
 
+import { replayAllowed, signalReplayConsent } from "@/lib/clarity-consent";
+import { readLegalPledge } from "@/lib/legal-pledge";
 import { useEffect } from "react";
 import {
   beginProviders,
@@ -43,19 +45,27 @@ function isBot(): boolean {
 async function ownerVisit(): Promise<boolean> {
   try {
     const res = await fetch("/api/owner/session", { credentials: "same-origin" });
-    const body = (await res.json().catch(() => ({}))) as { owner?: boolean };
-    return Boolean(body.owner);
+    if (!res.ok) return true;
+    const body = await res.json();
+    return body?.owner !== false;
   } catch {
-    return false;
+    // Leave external providers off if the owner's status is unknown.
+    return true;
   }
 }
 
 function pledged(): boolean {
-  try {
-    return Boolean(window.localStorage.getItem("daftar-legal-pledge"));
-  } catch {
-    return false;
+  return Boolean(readLegalPledge());
+}
+
+function loadClarity(id: string) {
+  // Queue consent before the Microsoft tag initializes.
+  if (!window.clarity) {
+    const queue: unknown[][] = [];
+    window.clarity = Object.assign((...args: unknown[]) => { queue.push(args); }, { q: queue });
   }
+  signalReplayConsent(true);
+  return loadScript(`https://www.clarity.ms/tag/${encodeURIComponent(id)}`, {});
 }
 
 async function loadProviders(config: ClientAnalyticsConfig) {
@@ -69,7 +79,9 @@ async function loadProviders(config: ClientAnalyticsConfig) {
     return;
   }
   const jobs: Array<Promise<void>> = [];
-  if (config.clarityId && window.location.pathname === "/tools") jobs.push(loadScript(`https://www.clarity.ms/tag/${encodeURIComponent(config.clarityId)}`, {}));
+  if (config.clarityId && window.location.pathname === "/tools" && replayAllowed()) {
+    jobs.push(loadClarity(config.clarityId));
+  }
   if (config.umamiId && config.umamiScript) jobs.push(loadScript(config.umamiScript, { "data-website-id": config.umamiId }));
   if (config.plausibleDomain && config.plausibleScript) {
     jobs.push(loadScript(config.plausibleScript, { "data-domain": config.plausibleDomain }));
@@ -117,9 +129,17 @@ export function AnalyticsRoot({ config }: { config: ClientAnalyticsConfig }) {
       stop = startAnalyticsSession();
       void loadProviders(config);
     };
+    const onStorage = () => {
+      if (window.clarity && (!replayAllowed() || !pledged())) {
+        signalReplayConsent(false);
+        window.location.reload();
+      }
+    };
+    window.addEventListener("storage", onStorage);
     window.addEventListener("daftar-legal-signed", onSigned);
     return () => {
       stop();
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener("daftar-legal-signed", onSigned);
     };
   }, [config]);
