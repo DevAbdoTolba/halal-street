@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["fra1"],
+  "buildCommand": "npm run build && npm run seed",
+  "crons": [
+    { "path": "/api/cron/refresh", "schedule": "5 8 * * *" },
+    { "path": "/api/cron/refresh", "schedule": "35 12 * * *" }
+  ]
+}

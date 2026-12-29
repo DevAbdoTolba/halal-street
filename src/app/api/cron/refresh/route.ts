@@ -3,6 +3,7 @@ import { runDueRefresh } from "@/lib/scheduler";
 import { jsonError, privateJson } from "@/lib/viewer";
 
 export const runtime = "nodejs";
+export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 function bearer(request: Request): string {
@@ -15,7 +16,10 @@ export async function POST(request: Request) {
   if (!cronSecretMatches(bearer(request))) return jsonError("غير مصرح.", 401);
   try {
     return privateJson(await runDueRefresh());
-  } catch (error) {
-    return jsonError(error instanceof Error ? error.message : "تعذر تحديث الأسعار", 500);
+  } catch {
+    return jsonError("تعذر تحديث الأسعار", 500);
   }
 }
+
+// Vercel Cron sends a GET with the same Bearer secret as the external POST scheduler.
+export const GET = POST;

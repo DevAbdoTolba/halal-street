@@ -75,7 +75,8 @@ export async function runDueRefresh(): Promise<{ ran: boolean; reason: string }>
 }
 
 export function startPriceScheduler() {
-  if (state.egxSchedulerStarted) return;
+  // Vercel Cron invokes the authenticated route instead of starting timers on every cold start.
+  if (process.env.VERCEL || state.egxSchedulerStarted) return;
   state.egxSchedulerStarted = true;
   const run = () => {
     void tick().catch((error: unknown) => {

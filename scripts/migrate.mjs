@@ -5,6 +5,12 @@ const url = process.env.DATABASE_URL?.trim() ?? "";
 const files = (await readdir("migrations").catch(() => []))
   .filter((f) => f.endsWith(".sql"))
   .sort();
+if (process.env.VERCEL_ENV === "production") {
+  for (const key of ["DATABASE_URL", "DATABASE_URL_UNPOOLED", "CRON_SECRET"]) {
+    if (!process.env[key]?.trim()) throw new Error("Missing production variable " + key);
+  }
+  if (!files.length) throw new Error("No SQL migrations found");
+}
 if (url === "" || files.length === 0) {
   console.log("migrate: nothing to do");
   process.exit(0);
