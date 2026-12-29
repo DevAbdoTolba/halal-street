@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Reading } from "./Reading";
+import { readings } from "@/lib/readings";
 import { track } from "@/lib/analytics-client";
 import { GLOSSARY, glossaryHaystack, type GlossaryCategory, type GlossaryTone } from "@/lib/glossary";
 
@@ -95,6 +97,12 @@ export function Glossary() {
               <RichText text={term.explain} />
             </p>
             <p className="example">{term.example}</p>
+            {readings[term.id] && (
+              <details className="definition">
+                <summary>اقتباس ومصدر</summary>
+                <Reading term={term.id} />
+              </details>
+            )}
           </article>
         ))}
       </div>

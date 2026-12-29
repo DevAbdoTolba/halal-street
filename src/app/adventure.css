@@ -1,0 +1,1174 @@
+/* Shared numeric controls */
+.step-dial .between {
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 52px;
+}
+.step-dial .between .dial-controls {
+  border-radius: 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  gap: 0;
+  flex-shrink: 0;
+}
+.step-dial .dial-value {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-width: 104px;
+  white-space: nowrap;
+  border: 0;
+  padding: 0 4px;
+}
+.step-dial .dial-value input {
+  max-width: 10ch;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.dial-controls button {
+  border: 0;
+  border-radius: 13px;
+  font: 600 23px var(--digits);
+  color: var(--green);
+  height: 44px;
+  width: 44px;
+}
+.dial-controls button:hover {
+  background: var(--wash);
+}
+.dial-controls button:disabled {
+  opacity: 0.32;
+}
+.discovery-controls > .between {
+  min-height: 38px;
+}
+.experiment .jot b {
+  font-variant-numeric: tabular-nums;
+}
+.experiment .jot .between b {
+  white-space: nowrap;
+}
+.quest-page,
+.market-home {
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+.quest-page {
+  max-width: 700px;
+  padding-block: 24px 74px;
+}
+.quest-page.play {
+  max-width: 548px;
+}
+.quest-page h1,
+.market-home h1 {
+  font-size: clamp(25px, 4vw, 34px);
+  font-weight: 900;
+  margin: 0;
+  line-height: 1.45;
+}
+.quest-page h2 {
+  font-size: 20px;
+  margin: 18px 0 12px;
+  line-height: 1.6;
+}
+.quest-page p {
+  margin: 12px 0;
+  color: var(--muted);
+}
+.quest-page a,
+.market-home a {
+  text-decoration: none;
+}
+.level-flex,
+.quest-page h2,
+.resume-story,
+.quest-path a,
+.quest-page .rank-tabs,
+.rank-tabs :is(a, span),
+.choice-board,
+.answer-input,
+.event-loss > span,
+.market-controls,
+.account-switch,
+.account-switch button,
+.balance-name,
+.cash-split,
+.market-tabs,
+.market-tabs button,
+.stock-row,
+.stock-search,
+.market-links,
+.market-links a,
+.history-note,
+.periods {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.level-flex,
+.event-loss > span,
+.market-links {
+  justify-content: space-between;
+}
+.tone-0 {
+  --sky: #b9e5da;
+  --tone: #359776;
+}
+.tone-1 {
+  --sky: #ffe6ae;
+  --tone: #db9638;
+}
+.tone-2 {
+  --sky: #dbd5f9;
+  --tone: #9882d7;
+}
+.tone-3 {
+  --sky: #ffd3c3;
+  --tone: #e38164;
+}
+.story-scene {
+  display: block;
+  width: 100%;
+  border-radius: 18px;
+  margin: 12px auto 18px;
+}
+.level-sheet,
+.account-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #104d3e url("/grain.svg");
+  color: #fffcee;
+  border-radius: 23px;
+}
+.level-sheet {
+  padding: 17px 23px;
+  margin: 16px 0;
+}
+.level-sheet::before {
+  content: "";
+  position: absolute;
+  width: 330px;
+  height: 330px;
+  left: -92px;
+  top: -130px;
+  border-radius: 50%;
+  z-index: -1;
+  background: repeating-radial-gradient(circle, transparent 0 9px, #a9eac315 10px 11px);
+}
+.level-sheet strong {
+  display: block;
+  font-weight: 850;
+  font-size: 24px;
+}
+.level-sheet .level-flex + .level-flex {
+  margin-top: 13px;
+  gap: 15px;
+}
+.level-sheet span,
+.level-sheet bdi {
+  font-size: 14px;
+  color: #d1f5e2;
+}
+.level-sheet bdi,
+.quest-path em,
+.xp-prize {
+  font-family: var(--digits);
+  white-space: nowrap;
+  font-weight: 750;
+  font-style: normal;
+}
+.medal-lace,
+.skill-seal,
+.quest-check,
+.sector-symbol {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.medal-lace {
+  background: linear-gradient(135deg, #ffdc72, #f6ae39);
+  color: #77430c;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 3px #ffe393,
+    0 4px #b27221;
+  transform: rotate(-9deg);
+}
+.quest-page progress {
+  appearance: none;
+  width: 100%;
+  display: block;
+  height: 7px;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--track);
+  color: var(--tone);
+}
+.quest-page progress::-webkit-progress-bar {
+  background: var(--track);
+}
+.quest-page progress::-webkit-progress-value {
+  background: currentColor;
+  border-radius: 9px;
+  transition: width 0.32s;
+}
+.quest-page progress::-moz-progress-bar {
+  background: currentColor;
+}
+.level-sheet progress {
+  --track: #ffffff35;
+  color: #ffcc63;
+  height: 9px;
+}
+.resume-story,
+.chapters section,
+.badge-shelf a,
+.factory-choices button,
+.choice-board button,
+.answer-input {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 19px;
+}
+.resume-story {
+  padding: 10px 10px 10px 20px;
+  gap: 16px;
+  color: var(--green);
+  box-shadow: 0 3px 0 var(--line);
+}
+.resume-story .story-scene {
+  width: 32%;
+  max-width: 168px;
+  margin: 0;
+  object-fit: cover;
+  height: 70px;
+  border-radius: 12px;
+}
+.resume-story b,
+.quest-path b,
+.stock-row b,
+.stock-row small {
+  display: block;
+}
+.resume-story b {
+  font-size: 19px;
+}
+.resume-story > svg:last-child,
+.quest-path em,
+.quest-path a > span:nth-child(3),
+.row-price {
+  margin-inline-start: auto;
+}
+.chapters section {
+  padding: 17px 19px 10px;
+  margin: 20px 0;
+}
+.chapters h2 {
+  margin: 0;
+}
+.chapters h2 svg {
+  color: var(--tone);
+}
+.chapters .level-flex bdi,
+.quest-path small,
+.badge-shelf small,
+.rank-tabs span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.chapters progress {
+  margin: 14px 0;
+  height: 5px;
+}
+.quest-path a {
+  position: relative;
+  padding: 10px 8px;
+  gap: 13px;
+  border-radius: 15px;
+  min-height: 74px;
+}
+.quest-path a + a {
+  margin-top: 6px;
+}
+.quest-path a:not(:last-child):after {
+  content: "";
+  position: absolute;
+  height: calc(50% - 9px);
+  top: calc(50% + 15px);
+  right: 22px;
+  width: 2px;
+  background: var(--line);
+}
+.quest-path a + a:before {
+  content: "";
+  position: absolute;
+  height: calc(50% - 15px);
+  top: 0;
+  right: 22px;
+  width: 2px;
+  background: var(--line);
+}
+.quest-path a.current,
+.quest-path a:hover,
+.stock-row:hover {
+  background: color-mix(in srgb, var(--tone, var(--accent)) 10%, transparent);
+}
+.quest-check {
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--faint);
+  background: var(--surface);
+}
+.current .quest-check,
+.quest-check.started {
+  border-color: var(--tone);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 20%, transparent);
+}
+.quest-check.started:before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.quest-check.checked {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+.quest-check.checked svg {
+  width: 19px;
+  stroke-width: 3;
+}
+.quest-path em {
+  font-size: 13px;
+  color: var(--green);
+}
+.skill-seal {
+  background: var(--metal, var(--wash));
+  color: var(--edge, var(--faint));
+  border: 2px solid currentColor;
+  box-shadow:
+    0 3px currentColor,
+    inset 0 0 0 3px var(--metal, var(--surface)),
+    inset 0 0 0 4px currentColor;
+  border-radius: 50%;
+  width: 60px;
+  height: 60px;
+  transform: rotate(-8deg);
+}
+.metal-1 {
+  --edge: #82471d;
+  --metal: #efb477;
+}
+.metal-2 {
+  --edge: #42586e;
+  --metal: #d2e1ee;
+}
+.metal-3 {
+  --edge: #83500b;
+  --metal: #ffdb65;
+}
+.quest-path .skill-seal {
+  width: 35px;
+  height: 35px;
+  box-shadow: 0 2px currentColor;
+}
+.quest-path .skill-seal svg {
+  width: 18px;
+}
+.badge-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+.badge-shelf a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 15px;
+  padding: 18px 6px;
+}
+.badge-shelf .metal-0 {
+  border-style: dashed;
+  box-shadow: none;
+}
+.rank-tabs {
+  font-size: 14px;
+  gap: 6px;
+}
+.rank-tabs :is(a, span) {
+  gap: 4px;
+  min-height: 44px;
+  padding-inline: 7px;
+}
+.rank-tabs a[aria-current],
+.xp-prize {
+  border-radius: 12px;
+  color: #754709;
+  background: #ffe4a4;
+  font-weight: 800;
+}
+.xp-prize {
+  display: inline-block;
+  padding: 4px 12px;
+  font-size: 15px;
+  direction: ltr;
+}
+.play .story-copy {
+  color: var(--ink);
+  font-size: 18px;
+}
+.choice-board {
+  gap: 8px;
+  margin: 12px 0;
+}
+.choice-board button,
+.factory-choices button {
+  min-height: 54px;
+  padding: 6px;
+  flex: 1;
+  font: 750 20px var(--digits);
+  border-radius: 15px;
+  box-shadow: 0 2px var(--line);
+}
+.choice-board button[aria-pressed="true"],
+.choice-board button:hover,
+.factory-choices button:hover {
+  border-color: var(--accent);
+  color: var(--green);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.text-answers,
+.factory-choices {
+  display: grid;
+  gap: 9px;
+}
+.text-answers button,
+.factory-choices button {
+  font: 700 16px var(--font-cairo);
+  padding: 8px 15px;
+}
+.answer-input {
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: 14px;
+  color: var(--green);
+  gap: 4px;
+}
+.answer-input input {
+  border: none;
+  text-align: center;
+  min-width: 0;
+  flex: 1;
+  height: 50px;
+  background: none;
+  font: 700 20px var(--digits);
+}
+.answer-input input::placeholder {
+  font-size: 15px;
+}
+.play .book-action {
+  width: 100%;
+  margin: 14px 0 6px;
+}
+.book-action:disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+.play > .book-link,
+.won .book-link {
+  margin-inline: auto;
+}
+.sandbox {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 12px;
+}
+.allocation {
+  display: block;
+  height: 9px;
+  border-radius: 8px;
+  margin: 7px auto;
+  background: linear-gradient(90deg, var(--secondary, #de9066) 50%, #de9066 50%);
+}
+.option-1 {
+  --secondary: #61ba94;
+}
+.option-2 {
+  --secondary: #9680bf;
+}
+.event-loss,
+.wrong {
+  background: var(--wash);
+  padding: 12px 16px;
+  margin: 14px 0;
+  border-radius: 16px;
+}
+.event-loss progress {
+  margin-top: 8px;
+}
+.wrong p {
+  margin: 4px 0;
+}
+.won {
+  text-align: center;
+  margin-top: 20px;
+}
+.won h2 {
+  justify-content: center;
+  margin-bottom: 5px;
+}
+.won .level-sheet {
+  text-align: start;
+}
+.months {
+  display: flex;
+  gap: 4px;
+  height: 35px;
+  margin: 12px 0;
+}
+.months i {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--track);
+}
+.months span {
+  background: var(--accent);
+  width: 100%;
+}
+/* Market */
+.market-home {
+  padding: 20px 0 34px;
+}
+.market-controls {
+  margin-bottom: 18px;
+}
+.market-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
+  gap: 5%;
+}
+.account-switch {
+  background: var(--wash);
+  padding: 4px;
+  border-radius: 15px;
+  gap: 0;
+}
+.account-switch button {
+  border-radius: 12px;
+  min-height: 40px;
+  border: 0;
+  font-size: 15px;
+  font-weight: 750;
+  gap: 6px;
+  color: var(--muted);
+  padding: 4px 13px;
+}
+.account-switch svg {
+  width: 18px;
+}
+.account-switch [aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--green);
+  box-shadow: 0 2px 4px #0001;
+}
+.account-hero {
+  padding: 15px 24px 19px;
+  background: linear-gradient(128deg, #286d5d, #124d3f 55%, #0d4033);
+}
+.account-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 8px;
+  left: 0;
+  width: 48%;
+  height: 135px;
+  background: url("/nile.webp") center/cover no-repeat;
+  mask-image: linear-gradient(to right, #000 22%, transparent 98%);
+  opacity: 0.66;
+}
+.balance-name {
+  color: #e2f4e5;
+  gap: 5px;
+  font-size: 15px;
+}
+.balance-name button {
+  border: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+}
+.balance-name svg {
+  width: 19px;
+}
+.balance-total {
+  font: 800 clamp(32px, 5vw, 45px)/1.3 var(--digits);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.account-hero .train-money {
+  color: inherit;
+}
+.balance-total .train-money {
+  white-space: normal;
+}
+.balance-total .train-money small {
+  font-size: 0.5em;
+}
+.cash-split {
+  gap: 0;
+  border-top: 1px solid #ffffff2e;
+  padding-top: 13px;
+  margin-top: 16px;
+}
+.cash-split div {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: #d3e6df;
+}
+.cash-split div + div {
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid #ffffff38;
+}
+.cash-split b {
+  display: block;
+  color: white;
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+.cash-split .train-money {
+  white-space: normal;
+}
+.history-note {
+  font-size: 12px;
+  color: #d2eddf;
+  margin-top: 14px;
+  gap: 6px;
+}
+.account-profit {
+  font-size: 14px;
+}
+.positive {
+  color: var(--green);
+}
+.negative {
+  color: #b53621;
+}
+html[data-theme="dark"] .market-home .negative,
+.account-hero .negative {
+  color: #ffb5a4;
+}
+.account-hero .positive {
+  color: #a3f3c7;
+}
+.retry-wallet {
+  border: 1px solid currentColor;
+  padding: 10px;
+  border-radius: 12px;
+}
+.asset-trend {
+  font-size: 14px;
+  color: #d3eddf;
+  text-align: center;
+}
+.asset-graph {
+  display: block;
+  width: 100%;
+  height: 65px;
+  color: #ffd46c;
+  margin: 9px 0 4px;
+}
+.periods {
+  margin: 6px auto 0;
+  gap: 4px;
+}
+.periods button {
+  flex: 1;
+  padding: 5px;
+  border: 0;
+  min-height: 40px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.periods button[aria-pressed="true"] {
+  background: #ffffff24;
+  color: white;
+}
+.market-links a {
+  gap: 5px;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.market-tabs {
+  gap: 17px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.market-tabs button {
+  border: 0;
+  padding: 4px 0;
+  gap: 6px;
+  min-height: 47px;
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 18px;
+  border-bottom: 3px solid transparent;
+}
+.market-tabs button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--green);
+}
+.market-tabs button:last-child {
+  margin-inline-start: auto;
+  font-size: 14px;
+  font-weight: 650;
+}
+.market-tabs span {
+  border-radius: 8px;
+  background: var(--track);
+  padding: 1px 6px;
+  font-size: 13px;
+}
+.stock-search {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding-inline: 14px;
+  color: var(--muted);
+}
+.stock-search input {
+  border: 0;
+  background: none;
+  padding: 10px 0;
+  font-size: 16px;
+  min-width: 0;
+  height: 46px;
+}
+.data-stamp {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 9px 0;
+}
+.stock-row {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+  text-align: start;
+  min-height: 80px;
+  padding: 10px 4px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.stock-row small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.stock-row > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.stock-row bdi {
+  font-family: var(--digits);
+  font-weight: 800;
+}
+.sector-symbol {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  color: #18543f;
+  background: #d4edd8;
+}
+.tint-1 {
+  background: #ffe9b4;
+  color: #87511b;
+}
+.tint-2 {
+  background: #e5defa;
+  color: #614885;
+}
+.tint-3 {
+  background: #f9d7c6;
+  color: #843f24;
+}
+.row-price {
+  text-align: end;
+  white-space: nowrap;
+}
+.quote-trend {
+  width: 90px;
+  flex-shrink: 0;
+  text-align: center;
+  margin-inline-start: auto;
+}
+.quote-trend + .row-price {
+  margin-inline-start: 0;
+}
+.quote-trend small {
+  font-size: 10px;
+}
+.spark {
+  width: 100%;
+  height: 28px;
+  display: block;
+  color: var(--accent);
+}
+.no-shares {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 28px auto;
+}
+.quote-heading {
+  font-size: 26px;
+  color: var(--green);
+  font-weight: 800;
+}
+.quote-heading small {
+  font-size: 15px;
+}
+@media (max-width: 850px) {
+  .market-layout {
+    display: block;
+  }
+  .market-home {
+    max-width: 580px;
+    margin: auto;
+    padding-top: 12px;
+  }
+  .market-controls {
+    margin-bottom: 12px;
+  }
+  .market-home h1 {
+    font-size: 24px;
+  }
+  .account-switch button {
+    font-size: 14px;
+    padding-inline: 9px;
+  }
+  .account-hero {
+    padding: 9px 17px 15px;
+  }
+  .balance-total {
+    font-size: clamp(30px, 8.8vw, 40px);
+  }
+  .cash-split b {
+    font-size: 17px;
+  }
+  .account-hero::before {
+    height: 105px;
+  }
+  .stock-row {
+    font-size: 15px;
+    gap: 8px;
+    padding-inline: 0;
+  }
+  .stock-row small {
+    font-size: 12px;
+  }
+  .quote-trend {
+    width: 62px;
+  }
+  .quote-trend small {
+    font-size: 10px;
+  }
+  .sector-symbol {
+    width: 37px;
+    height: 37px;
+    border-radius: 12px;
+  }
+  .quest-page {
+    padding-top: 13px;
+  }
+  .chapters section {
+    padding: 15px 12px 7px;
+  }
+  .quest-path a {
+    gap: 9px;
+  }
+  .quest-path small {
+    display: block;
+  }
+  .resume-story {
+    gap: 10px;
+    padding: 9px;
+  }
+  .resume-story b {
+    font-size: 17px;
+  }
+  .play .story-copy {
+    font-size: 17px;
+  }
+  .play h2 {
+    font-size: 18px;
+    margin: 13px 0 9px;
+  }
+  .story-scene {
+    margin: 7px auto 14px;
+  }
+  .rank-tabs {
+    gap: 3px;
+  }
+  .rank-tabs :is(a, span) {
+    padding: 3px 5px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 520px) {
+  .step-dial .dial-value {
+    min-width: 80px;
+    font-size: 12px;
+  }
+  .step-dial .dial-value input {
+    font-size: 16px;
+    max-width: 9ch;
+  }
+  .step-dial .between > span {
+    gap: 5px;
+  }
+  .step-dial .between {
+    font-size: 14px;
+    min-height: 50px;
+  }
+  .dial-controls button {
+    width: 41px;
+  }
+  .experiment .step-dial .between {
+    min-height: 54px;
+  }
+  .quest-page .level-flex {
+    gap: 5px;
+  }
+  .quest-page .level-sheet .level-flex {
+    gap: 12px;
+  }
+  .quest-page .book-link {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .quest-page .lesson-actions a {
+    color: var(--accent);
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .account-switch svg,
+  .step-dial .between > span:first-child svg {
+    display: none;
+  }
+  .market-tabs {
+    gap: 12px;
+  }
+  .market-tabs button {
+    font-size: 16px;
+  }
+  .market-tabs button:last-child {
+    font-size: 12px;
+  }
+  .rank-tabs :is(a, span) {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .quest-path a {
+    gap: 7px;
+    font-size: 14px;
+  }
+  .quest-path small {
+    font-size: 12px;
+  }
+  .quote-trend {
+    width: 52px;
+  }
+  .stock-row {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .stock-row .row-price {
+    white-space: normal;
+  }
+  .stock-row .sector-symbol {
+    width: 32px;
+    height: 32px;
+  }
+  .step-dial .between {
+    font-size: 13px;
+  }
+  .badge-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quest-page,
+  .market-feed,
+  .wrong,
+  .won,
+  .event-loss {
+    animation: daftar-arrive 0.23s ease-out;
+  }
+  .won .skill-seal {
+    animation: daftar-stamp 0.34s cubic-bezier(0.2, 0.85, 0.3, 1.35);
+  }
+  .choice-board button,
+  .dial-controls button,
+  .quest-path a,
+  .resume-story,
+  .account-switch button {
+    transition:
+      background 0.18s,
+      transform 0.18s;
+  }
+  :is(.choice-board button, .dial-controls button, .quest-path a, .resume-story):active {
+    transform: scale(0.975);
+  }
+}
+@keyframes daftar-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes daftar-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-27deg) scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quest-page progress::-webkit-progress-value {
+    transition: none;
+  }
+}
+
+.year-track {
+  height: 5px;
+  display: block;
+  background: var(--track);
+  margin: 8px 5px 6px;
+  position: relative;
+  border-radius: 9px;
+}
+.year-track i {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 1px solid var(--surface);
+  transform: translate(-50%, -50%);
+}
+.market-feed .quote-trend small {
+  font: 600 10px/1.35 var(--font-cairo);
+}
+.row-price .train-money {
+  font-size: 16px;
+}
+.market-home .stock-row small.positive {
+  color: var(--green);
+}
+.play .wrong,
+.play .won {
+  scroll-margin-block: 18px 94px;
+}
+.play .won .book-action {
+  scroll-margin-bottom: 90px;
+}
+.quest-page .level-flex h1 {
+  overflow-wrap: anywhere;
+}
+.play .answer-input:focus-within {
+  border-color: var(--accent);
+}
+.play .answer-input input:focus-visible {
+  outline: none;
+}
+.play .wrong {
+  border-inline-start: 4px solid var(--ochre);
+}
+.won .level-sheet {
+  margin-bottom: 4px;
+}
+.quest-page.play .level-flex .xp-prize {
+  flex-shrink: 0;
+}
+.chapters .quest-path small {
+  display: block;
+}
+@media (max-width: 370px) {
+  .row-price .train-money {
+    font-size: 14px;
+  }
+  .chapters section {
+    padding-inline: 9px;
+  }
+  .market-feed .quote-trend small {
+    font-size: 9px;
+  }
+}
+@media (max-width: 680px) {
+  .drawer {
+    padding-bottom: 95px;
+  }
+}
+
+/* Long currency amounts stay readable without pushing the stepper off a small phone. */
+.step-dial .dial-value.wide-number input {
+  max-width: min(16ch, 49vw);
+  font-size: 16px;
+  letter-spacing: -0.035em;
+}
+.dial .dial-controls:has([aria-invalid=true]) {
+  border-color: var(--haram);
+}
+.dial-error {
+  display: block;
+  color: var(--haram);
+  font-size: 14px;
+  margin-block: 4px;
+}
+html[data-theme=dark] .dial-error {
+  color: #ffb5a4;
+}
+.discovery-controls .between p {
+  padding-inline: 24px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 430px) {
+  .step-dial:has(.wide-number) .between {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .step-dial:has(.wide-number) .dial-controls {
+    margin-inline-start: auto;
+  }
+  .experiment .jot .between, .experiment .jot.between {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .experiment .jot .between b {
+    white-space: normal;
+  }
+}

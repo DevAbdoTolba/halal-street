@@ -69,7 +69,7 @@ async function loadProviders(config: ClientAnalyticsConfig) {
     return;
   }
   const jobs: Array<Promise<void>> = [];
-  if (config.clarityId) jobs.push(loadScript(`https://www.clarity.ms/tag/${encodeURIComponent(config.clarityId)}`, {}));
+  if (config.clarityId && window.location.pathname === "/tools") jobs.push(loadScript(`https://www.clarity.ms/tag/${encodeURIComponent(config.clarityId)}`, {}));
   if (config.umamiId && config.umamiScript) jobs.push(loadScript(config.umamiScript, { "data-website-id": config.umamiId }));
   if (config.plausibleDomain && config.plausibleScript) {
     jobs.push(loadScript(config.plausibleScript, { "data-domain": config.plausibleDomain }));

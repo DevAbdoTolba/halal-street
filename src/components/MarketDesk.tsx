@@ -1,8 +1,10 @@
 "use client";
 
+import { PriceTrail } from "@/components/PriceTrail";
 import { useEffect, useMemo, useState } from "react";
+import { eligible } from "@/lib/criteria";
 import { MarketChart } from "@/components/MarketChart";
-import { formatNumber, formatPct, NA } from "@/lib/format";
+import { formatNumber, formatPct } from "@/lib/format";
 import { migrateLegacyStorage } from "@/lib/storage-migrate";
 import type { OhlcBar } from "@/lib/chart-math";
 import type { Stock } from "@/lib/types";
@@ -47,6 +49,7 @@ export function MarketDesk({
   initialSymbol: string;
   goldLocal: { gold_24k_egp_per_gram: number; gold_21k_egp_per_gram: number; usd_egp_rate: number };
 }) {
+  const [advanced, expand] = useState(false);
   const [view, setView] = useState<DeskView>(initialSymbol === "XAUUSD" ? "gold" : "chart");
   const [symbol, setSymbol] = useState(initialSymbol || "COMI");
   const [query, setQuery] = useState("");
@@ -58,6 +61,7 @@ export function MarketDesk({
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
   const [monthly, setMonthly] = useState<Array<{ time: string; close: number }>>([]);
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const [pro, setPro] = useState(false);
   const [indicators, setIndicators] = useState({ ma20: true, ma50: true, rsi: true, volume: true });
@@ -95,7 +99,9 @@ export function MarketDesk({
       setQuotes(data.quotes ?? []);
       setGold(data.gold ?? null);
     }
-    void loadBoard();
+    void loadBoard().catch(() => {
+      /* Other tools still use the local market snapshot. */
+    });
     return () => {
       cancelled = true;
     };
@@ -105,6 +111,8 @@ export function MarketDesk({
     let cancelled = false;
     async function loadSeries() {
       setLoading(true);
+      setBars([]);
+      setMonthly([]);
       setError("");
       try {
         const response = await fetch(`/api/ohlc?symbol=${encodeURIComponent(symbol)}`);
@@ -116,8 +124,8 @@ export function MarketDesk({
         setNote(data.note ?? "");
         setFetchedAt(data.fetchedAt ?? null);
         setMonthly(data.monthly ?? []);
-      } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "تعذر جلب الرسم");
+      } catch {
+        if (!cancelled) setError("مش قادرين نحمّل الرسم من مصدر الأسعار دلوقتي.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -126,7 +134,7 @@ export function MarketDesk({
     return () => {
       cancelled = true;
     };
-  }, [symbol]);
+  }, [symbol, retry]);
 
   useEffect(() => {
     if (view !== "news") return;
@@ -157,13 +165,15 @@ export function MarketDesk({
 
   const movers = useMemo(() => {
     return [...stocks]
-      .filter((stock) => stock.financials.change_pct != null && (!halalOnly || stock.shariah_status === "halal"))
+      .filter(
+        (stock) => stock.financials.change_pct != null && (!halalOnly || stock.shariah_status === "halal"),
+      )
       .sort((a, b) => Math.abs(b.financials.change_pct ?? 0) - Math.abs(a.financials.change_pct ?? 0))
       .slice(0, 6);
   }, [stocks, halalOnly]);
 
   const selectedStock = stocks.find((stock) => stock.ticker === symbol);
-  const lastPrice = selectedStock?.financials.price_egp ?? bars.at(-1)?.close ?? null;
+
   const fired = alerts.filter((alert) => {
     const price = stocks.find((stock) => stock.ticker === alert.symbol)?.financials.price_egp;
     if (price == null) return false;
@@ -171,6 +181,11 @@ export function MarketDesk({
   });
 
   function openSymbol(next: string, nextView: DeskView = "chart") {
+    if (symbol !== next) {
+      setBars([]);
+      setError("");
+      expand(false);
+    }
     setSymbol(next);
     setView(nextView);
     setPro(false);
@@ -179,7 +194,10 @@ export function MarketDesk({
   function saveJournal() {
     const body = journalText.trim();
     if (!body) return;
-    const next = [{ id: crypto.randomUUID(), symbol, body, at: new Date().toISOString() }, ...journal].slice(0, 80);
+    const next = [{ id: crypto.randomUUID(), symbol, body, at: new Date().toISOString() }, ...journal].slice(
+      0,
+      80,
+    );
     setJournal(next);
     window.localStorage.setItem(JOURNAL_KEY, JSON.stringify(next));
     setJournalText("");
@@ -188,7 +206,10 @@ export function MarketDesk({
   function saveOpinion() {
     const body = opinionText.trim();
     if (!body) return;
-    const next = [{ id: crypto.randomUUID(), symbol, stance, body, at: new Date().toISOString() }, ...opinions].slice(0, 80);
+    const next = [
+      { id: crypto.randomUUID(), symbol, stance, body, at: new Date().toISOString() },
+      ...opinions,
+    ].slice(0, 80);
     setOpinions(next);
     window.localStorage.setItem(OPINION_KEY, JSON.stringify(next));
     setOpinionText("");
@@ -205,32 +226,25 @@ export function MarketDesk({
 
   return (
     <section className="market-desk">
-      <div className="page-head">
-        <div>
-          <p className="eyebrow">متابعة مؤجلة</p>
-          <h1>السوق والرسوم</h1>
-        </div>
+      <div className="level-flex">
+        <h1>حركة الأسعار</h1>
+        <a className="book-link" href="#screener">
+          محفظتي والأسهم
+        </a>
       </div>
-      <div className="index-strip">
-        {quotes.map((quote) => (
-          <button key={quote.symbol} className="index-card" type="button" onClick={() => openSymbol(quote.symbol)}>
-            <span>{quote.label}</span>
-            <strong>{quote.price == null ? NA : formatNumber(quote.price)}</strong>
-            <small>{quote.price == null ? "غير متاح" : quote.changePct == null ? "مستوى منشور" : formatPct(quote.changePct)}</small>
-          </button>
-        ))}
-        <button className="index-card" type="button" onClick={() => openSymbol("XAUUSD", "gold")}>
-          <span>الذهب الفوري</span>
-          <strong>{gold?.price == null ? NA : `${formatNumber(gold.price)} $`}</strong>
-          <small>{gold?.asOf ? "سعر مؤجل" : "غير متاح"}</small>
-        </button>
-      </div>
-
       <div className="segment" style={{ marginBottom: 12 }}>
-        <button className={view === "chart" ? "on" : ""} type="button" onClick={() => setView("chart")}>
+        <button
+          className={view === "chart" ? "on" : ""}
+          type="button"
+          onClick={() => openSymbol(symbol === "XAUUSD" ? "EGAL" : symbol)}
+        >
           الرسم
         </button>
-        <button className={view === "gold" ? "on" : ""} type="button" onClick={() => openSymbol("XAUUSD", "gold")}>
+        <button
+          className={view === "gold" ? "on" : ""}
+          type="button"
+          onClick={() => openSymbol("XAUUSD", "gold")}
+        >
           الذهب
         </button>
         <button className={view === "news" ? "on" : ""} type="button" onClick={() => setView("news")}>
@@ -244,68 +258,131 @@ export function MarketDesk({
       {(view === "chart" || view === "gold") && (
         <>
           {view === "chart" && (
-            <div className="market-pick">
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث عن سهم أو رمز" />
-              <label className="check">
-                <input type="checkbox" checked={halalOnly} onChange={(event) => setHalalOnly(event.target.checked)} />
-                المتوافق فقط
-              </label>
-              <div className="chip-row">
-                {["EGX30", "EGX33", "EGX70", "EGX100"].map((item) => (
-                  <button key={item} className={symbol === item ? "on" : ""} type="button" onClick={() => openSymbol(item)}>
-                    {item}
-                  </button>
+            <div className="trail-picker">
+              <select
+                value={symbol}
+                aria-label="اختار سهم أو مؤشر"
+                onChange={(e) => openSymbol(e.target.value)}
+              >
+                {stocks.map((s) => (
+                  <option key={s.ticker} value={s.ticker}>
+                    {s.name_ar} · {s.ticker}
+                  </option>
                 ))}
-                {choices.slice(0, 12).map((stock) => (
-                  <button key={stock.ticker} className={symbol === stock.ticker ? "on" : ""} type="button" onClick={() => openSymbol(stock.ticker)}>
-                    {stock.ticker}
-                  </button>
-                ))}
-              </div>
+                {quotes
+                  .filter((q) => q.historyAvailable)
+                  .map((q) => (
+                    <option key={q.symbol} value={q.symbol}>
+                      {q.label}
+                    </option>
+                  ))}
+              </select>
+              <details>
+                <summary>بحث وتصفية</summary>
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="اسم الشركة أو الرمز"
+                />
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={halalOnly}
+                    onChange={(e) => setHalalOnly(e.target.checked)}
+                  />{" "}
+                  المتوافق فقط
+                </label>
+                {!choices.length && <p>مفيش سهم بالاسم ده</p>}
+                <div className="chip-row">
+                  {choices.slice(0, 5).map((s) => (
+                    <button
+                      key={s.ticker}
+                      onClick={(e) => {
+                        openSymbol(s.ticker);
+                        setQuery("");
+                        e.currentTarget.closest("details")?.removeAttribute("open");
+                      }}
+                    >
+                      {s.ticker}
+                    </button>
+                  ))}
+                </div>
+              </details>
             </div>
           )}
           {view === "gold" && (
             <div className="gold-note">
               <h2>الذهب</h2>
               <p>
-                السعر الفوري: {gold?.price == null ? NA : `${formatNumber(gold.price)} دولار للأونصة`}.
-                الذهب المحلي الموثق: عيار 24 {formatNumber(goldLocal.gold_24k_egp_per_gram)} جنيه للجرام، وعيار 21{" "}
-                {formatNumber(goldLocal.gold_21k_egp_per_gram)} جنيه للجرام.
+                {gold?.price != null && <>السعر الفوري {formatNumber(gold.price)} دولار للأونصة. </>}
+                الذهب المحلي الموثق: عيار 24 {formatNumber(goldLocal.gold_24k_egp_per_gram)} جنيه للجرام،
+                وعيار 21 {formatNumber(goldLocal.gold_21k_egp_per_gram)} جنيه للجرام.
               </p>
               <p className="hint">
-                حيازة الذهب الحلال تكون بالقبض يداً بيد وتسوية فورية. صفحة السعر هنا للمتابعة فقط، وليست ذهباً ورقياً ولا عقداً ولا منتجاً بفائدة.
+                حيازة الذهب الحلال تكون بالقبض يداً بيد وتسوية فورية. صفحة السعر هنا للمتابعة فقط، وليست ذهباً
+                ورقياً ولا عقداً ولا منتجاً بفائدة.
               </p>
               {monthly.length > 0 && (
                 <p className="hint">
-                  آخر سعر شهري منشور في سلسلة البنك الدولي: {formatNumber(monthly[monthly.length - 1].close)} بتاريخ{" "}
-                  {monthly[monthly.length - 1].time.slice(0, 7)}. هذه سلسلة شهرية أطول، وليست شموعاً يومية.
+                  آخر سعر شهري منشور في سلسلة البنك الدولي: {formatNumber(monthly[monthly.length - 1].close)}{" "}
+                  بتاريخ {monthly[monthly.length - 1].time.slice(0, 7)}. هذه سلسلة شهرية أطول، وليست شموعاً
+                  يومية.
                 </p>
               )}
             </div>
           )}
-          <p className="hint">
-            {selectedStock ? `${selectedStock.name_ar} · ${selectedStock.ticker}` : symbol}
-            {lastPrice == null ? "" : ` · آخر سعر ظاهر ${formatNumber(lastPrice)}`}
-          </p>
-          {loading && <p className="muted">جاري تحميل السلسلة الموثقة...</p>}
-          {error && <p className="error">{error}</p>}
-          {!loading && !error && (
-            <MarketChart
-              symbol={symbol}
-              bars={bars}
-              style={style}
-              note={note}
-              fetchedAt={fetchedAt}
-              pro={pro}
-              onPro={setPro}
-              indicators={indicators}
-              onIndicators={setIndicators}
-            />
+          {selectedStock && (
+            <div className="trail-panel">
+              <PriceTrail key={symbol} ticker={symbol} bars={bars} />
+              {eligible(selectedStock) && (selectedStock.financials.price_egp ?? 0) > 0 && (
+                <a className="book-action" href={"#paper/" + symbol}>
+                  جرّب تداول {symbol}
+                </a>
+              )}
+            </div>
+          )}
+          {(!selectedStock || bars.length > 1) && (
+            <details
+              className="read-chart"
+              open={!selectedStock || advanced}
+              onToggle={(e) => expand(e.currentTarget.open)}
+            >
+              <summary>{selectedStock ? "الشموع والمؤشرات المتقدمة" : "رسم " + symbol}</summary>
+              {loading && <p className="muted">جاري تحميل السلسلة الموثقة...</p>}
+              {error && (
+                <p role="status" className="error">
+                  {error}{" "}
+                  <button type="button" className="quiet" onClick={() => setRetry((value) => value + 1)}>
+                    حاول تاني
+                  </button>
+                </p>
+              )}
+              {!loading && !error && bars.length > 1 && (!selectedStock || advanced) && (
+                <MarketChart
+                  symbol={symbol}
+                  bars={bars}
+                  style={style}
+                  note={note}
+                  fetchedAt={fetchedAt}
+                  pro={pro}
+                  onPro={setPro}
+                  indicators={indicators}
+                  onIndicators={setIndicators}
+                />
+              )}
+              {!error && !loading && bars.length < 2 && <p>المصدر مش موفّر سجل كافي للرسم.</p>}
+              <p>
+                الشمعة بتوضح سعر بداية الجلسة ونهايتها، وطرفيها أعلى وأقل سعر. المتوسط بيلخّص الفترة اللي فاتت.
+              </p>
+            </details>
           )}
           {view === "chart" && (
-            <div className="movers">
+            <details className="movers">
+              <summary>أكبر تحرّكات الجلسة</summary>
               <h2>حركة الجلسة</h2>
-              <p className="hint">ترتيب وصفي حسب التغير الظاهر في البيانات المعروضة. ليس اكتشاف فرص ولا توصية.</p>
+              <p className="hint">
+                ترتيب وصفي حسب التغير الظاهر في البيانات المعروضة. ليس اكتشاف فرص ولا توصية.
+              </p>
               <div className="chip-row">
                 {movers.map((stock) => (
                   <button key={stock.ticker} type="button" onClick={() => openSymbol(stock.ticker)}>
@@ -313,12 +390,8 @@ export function MarketDesk({
                   </button>
                 ))}
               </div>
-            </div>
+            </details>
           )}
-          <details className="read-chart">
-            <summary>كيف تقرأ الرسم</summary>
-            <p>الشمعة اليومية تربط سعر الافتتاح بسعر الإقفال، وطرفاها أعلى وأدنى سعر في الجلسة. المتوسط يصف المسار السابق ولا يضمن الجلسة التالية. الدعم والمقاومة منطقتان توقفت عندهما الحركة سابقاً، وقد يتجاوزهما السعر.</p>
-          </details>
         </>
       )}
 
@@ -339,7 +412,9 @@ export function MarketDesk({
             </article>
           ))}
           <h2>ملخص العناوين</h2>
-          <p className="hint">ملخص داخل الدفتر من نفس العناوين المنشورة. لا يوجد اشتراك بريدي ولا تحصيل رسوم.</p>
+          <p className="hint">
+            ملخص داخل الدفتر من نفس العناوين المنشورة. لا يوجد اشتراك بريدي ولا تحصيل رسوم.
+          </p>
           <ul>
             {news.slice(0, 5).map((item) => (
               <li key={`digest-${item.url}`}>{item.title}</li>
@@ -350,9 +425,15 @@ export function MarketDesk({
 
       {view === "notes" && (
         <div className="notes-desk">
-          <p className="hint">الدفتر محفوظ على هذا الجهاز. الآراء شخصية وغير نقدية، بلا نقاط وبلا رهان. المحادثة العامة غير متاحة هنا.</p>
+          <p className="hint">
+            الدفتر محفوظ على هذا الجهاز. الآراء شخصية وغير نقدية، بلا نقاط وبلا رهان. المحادثة العامة غير
+            متاحة هنا.
+          </p>
           {fired.length > 0 && (
-            <p className="hint">تنبيه سعري تحقق على السعر الظاهر: {fired.map((item) => `${item.symbol} ${item.price}`).join("، ")}</p>
+            <p className="hint">
+              تنبيه سعري تحقق على السعر الظاهر:{" "}
+              {fired.map((item) => `${item.symbol} ${item.price}`).join("، ")}
+            </p>
           )}
           <label>
             ملاحظة على {symbol}
@@ -376,7 +457,11 @@ export function MarketDesk({
               <option>أميل للهبوط</option>
             </select>
           </label>
-          <textarea value={opinionText} onChange={(event) => setOpinionText(event.target.value)} placeholder="اكتب سبب الرأي. بلا نقاط وبلا مقابل." />
+          <textarea
+            value={opinionText}
+            onChange={(event) => setOpinionText(event.target.value)}
+            placeholder="اكتب سبب الرأي. بلا نقاط وبلا مقابل."
+          />
           <button className="ghost" type="button" onClick={saveOpinion}>
             حفظ الرأي
           </button>
@@ -390,7 +475,10 @@ export function MarketDesk({
           <div className="form-grid">
             <label>
               تنبيه إذا صار السعر
-              <select value={alertDir} onChange={(event) => setAlertDir(event.target.value as "above" | "below")}>
+              <select
+                value={alertDir}
+                onChange={(event) => setAlertDir(event.target.value as "above" | "below")}
+              >
                 <option value="above">أعلى من</option>
                 <option value="below">أدنى من</option>
               </select>

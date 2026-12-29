@@ -17,20 +17,18 @@ type LegalGateProps = {
 
 export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
   const titleId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const modal = useRef<HTMLDialogElement>(null);
+  const [error, setError] = useState("");
   const [name, setName] = useState("");
   const [leaving, setLeaving] = useState(false);
   const valid = isValidPledgeName(name);
   const reviewing = mode === "review" && pledge;
 
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    if (!reviewing) inputRef.current?.focus();
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [reviewing]);
+    const dialog = modal.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
 
   const dismiss = useCallback(() => {
     if (leaving) return;
@@ -38,33 +36,30 @@ export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
     window.setTimeout(onClose, 180);
   }, [leaving, onClose]);
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && reviewing) dismiss();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [reviewing, dismiss]);
-
   function submit(event?: FormEvent) {
     event?.preventDefault();
     if (reviewing || !valid || leaving) return;
-    const saved = writeLegalPledge(name);
+    let saved: LegalPledge;
+    try {
+      saved = writeLegalPledge(name);
+    } catch {
+      setError("تعذّر حفظ الإقرار. فعّل تخزين البيانات في المتصفح وحاول تاني.");
+      return;
+    }
     setLeaving(true);
     window.setTimeout(() => onSigned(saved), 180);
   }
 
   return (
-    <div
-      className={`legal-gate ${leaving ? "leaving" : ""}`}
-      role="presentation"
-      onMouseDown={(event) => {
-        if (reviewing && event.target === event.currentTarget) dismiss();
-      }}
-    >
-      <section className="legal-card" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <p className="eyebrow">إقرار وإخلاء مسؤولية قانوني</p>
-        <h1 id={titleId}>قبل الدخول إلى الدفتر</h1>
+    <dialog ref={modal} className={`legal-gate ${leaving ? "leaving" : ""}`} aria-labelledby={titleId}
+      onCancel={event => { event.preventDefault(); dismiss(); }}>
+      <section className="legal-card">
+        <div className="between">
+          <p className="eyebrow">إقرار وإخلاء مسؤولية قانوني</p>
+          <button type="button" className="book-link" onClick={dismiss}>{reviewing ? "إغلاق" : "رجوع للأدوات"}</button>
+        </div>
+        <h1 id={titleId}>قبل استخدام الأدوات المالية</h1>
+        {error && <p role="alert" className="book-error">{error}</p>}
 
         <form onSubmit={submit}>
           <p className="pledge-line">
@@ -73,7 +68,6 @@ export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
               <strong className="pledge-signed-name">{pledge.name}</strong>
             ) : (
               <input
-                ref={inputRef}
                 className="pledge-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -83,7 +77,7 @@ export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
                 aria-label="الاسم الكامل"
               />
             )}
-            <span>بكامل إرادتي وأهليتي، قبل استخدام «الدفتر»، بما يلي:</span>
+            <span>بكامل إرادتي وأهليتي، قبل استخدام أدوات «الدفتر»، بما يلي:</span>
           </p>
 
           <ul className="legal-clauses">
@@ -116,16 +110,16 @@ export function LegalGate({ mode, pledge, onSigned, onClose }: LegalGateProps) {
                 <span> · {formatPledgeDate(pledge.signedAt)}</span>
               </p>
               <button className="primary legal-confirm" type="button" onClick={dismiss}>
-                العودة إلى الدفتر
+                العودة إلى الأداة
               </button>
             </div>
           ) : (
             <button className="primary legal-confirm" type="submit" disabled={!valid}>
-              أُقرّ وأوافق — دخول إلى الدفتر
+              أُقرّ وأوافق — دخول إلى الأداة
             </button>
           )}
         </form>
       </section>
-    </div>
+    </dialog>
   );
 }

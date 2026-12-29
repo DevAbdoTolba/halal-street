@@ -20,7 +20,7 @@ Set both variables to the same comma-separated list. Unset means `builtin` only.
 
 لا يُحمَّل أي مزوّد قبل قبول إقرار الدخول. Do Not Track وGlobal Privacy Control محترمان افتراضياً. الزيارات المحلية وpreview متوقفة افتراضياً. فشل سكربت أو مانع إعلانات لا يكسر الصفحة: `track()` يضع الحدث في طابور قصير ثم يسقطه. إذا تعذرت قاعدة البيانات يتجاهل الجامع الطلب بهدوء.
 
-No provider loads before the disclaimer is accepted. DNT/GPC are respected by default. Bots and owner visits are skipped. Localhost, `next dev`, and preview deployments are skipped by default. A blocked script does not break the page: `track()` queues briefly, then drops the event. If the database is down, ingest is skipped and pages keep working.
+The notebook never sends balances, goals or personal notes to analytics. Clarity session replay is limited to the financial tools page. No provider loads before the disclaimer is accepted. DNT/GPC are respected by default. Bots and owner visits are skipped. Localhost, `next dev`, and preview deployments are skipped by default. A blocked script does not break the page: `track()` queues briefly, then drops the event. If the database is down, ingest is skipped and pages keep working.
 
 ## المتغيرات / Environment
 
@@ -119,3 +119,7 @@ Site configuration → Environment variables. نفس الأسماء، ثم أع�
 - الدولة غير متاح: الاستضافة لا ترسل ترويسة دولة. Vercel وCloudflare يرسلانها عادة.
 
 لوحة المالك على `/analytics` تعرض المزوّدين النشطين وأي تحذير إعداد.
+
+## Learning journey
+
+The journey emits `lesson_open`, `lesson_interact` (first adjustment per lesson visit), `lesson_complete` and `journey_return` through the existing pledge and opt-out checks. Lesson events use a fixed lesson ID. They exclude balances, goals, projections, amounts and notes. Returns mean a notebook load with existing local data and may include reloads. Completion means following a lesson's continuation action. Neither event proves comprehension. Users who explore only the local notebook without accepting the tools pledge are absent from the measurements.

@@ -1,3 +1,4 @@
+import {snapshot} from "@/lib/valuations";
 import {
   loadPortfolio,
   normalizeTicker,
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
     zakatable_assets_egp: zakatable,
   });
   if (error) return jsonError(error, 400);
+  await snapshot(owner,"real","change");
   return privateJson(await loadPortfolio(owner));
 }
 
@@ -55,5 +57,6 @@ export async function DELETE(request: Request) {
   if (!ticker) return jsonError("رمز السهم غير صالح", 400);
   const owner = ownerKey(identity);
   await removeHolding(owner, ticker);
+  await snapshot(owner,"real","change");
   return privateJson(await loadPortfolio(owner));
 }

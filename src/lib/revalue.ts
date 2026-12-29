@@ -1,3 +1,4 @@
+import { limits, screenRatios } from "./criteria";
 import type { ShariahStatus, Stock } from "./types";
 
 function round2(value: number): number {
@@ -27,9 +28,9 @@ export function reevaluateAaoifi(stock: Stock): { status: ShariahStatus; reason:
   const cash = stock.aaoifi_ratios.cash_and_interest_bearing_to_market_cap_pct;
   const income = stock.aaoifi_ratios.non_compliant_income_pct;
   const breaches: string[] = [];
-  if (debt != null && debt > 30) breaches.push(`الديون/القيمة السوقية ${debt.toFixed(1)}% > 30%`);
-  if (cash != null && cash > 30) breaches.push(`النقد والاستثمارات/القيمة السوقية ${cash.toFixed(1)}% > 30%`);
-  if (income != null && income > 5) breaches.push(`دخل الفوائد/الإيرادات ${income.toFixed(1)}% > 5%`);
+  if (debt != null && debt > limits.capital) breaches.push(`الديون/القيمة السوقية ${debt.toFixed(1)}% > 30%`);
+  if (cash != null && cash > limits.capital) breaches.push(`النقد والاستثمارات/القيمة السوقية ${cash.toFixed(1)}% > 30%`);
+  if (income != null && income > limits.income) breaches.push(`دخل الفوائد/الإيرادات ${income.toFixed(1)}% > 5%`);
 
   if (breaches.length > 0) {
     return {
@@ -45,10 +46,10 @@ export function reevaluateAaoifi(stock: Stock): { status: ShariahStatus; reason:
     };
   }
 
-  if (debt > 27 || cash > 27 || income > 4) {
+  if (screenRatios(debt,cash,income) === "doubtful") {
     return {
       status: "doubtful",
-      reason: `مشتبه فيه وفق معيار AAOIFI 21 بعد تحديث السعر: النسبة داخل المنطقة الرمادية دون تجاوز الحد. الديون/القيمة السوقية ${debt.toFixed(1)}%، النقد/القيمة السوقية ${cash.toFixed(1)}%، دخل الفوائد/الإيرادات ${income.toFixed(1)}%.`,
+      reason: `مشتبه فيه بهامش المراجعة الخاص بدفتر بعد تحديث السعر: النسبة داخل المنطقة الرمادية دون تجاوز الحد. الديون/القيمة السوقية ${debt.toFixed(1)}%، النقد/القيمة السوقية ${cash.toFixed(1)}%، دخل الفوائد/الإيرادات ${income.toFixed(1)}%.`,
     };
   }
 
@@ -139,12 +140,7 @@ export function applyRefreshedPrice(
   next.aaoifi_ratios.purification_ratio_pct = baseline.aaoifi_ratios.purification_ratio_pct;
 
   const verdict = reevaluateAaoifi(next);
-  if (verdict.status !== baseline.shariah_status) {
-    next.shariah_status = verdict.status;
-    next.shariah_reason_ar = verdict.reason;
-  } else {
-    next.shariah_status = baseline.shariah_status;
-    next.shariah_reason_ar = baseline.shariah_reason_ar;
-  }
+  next.shariah_status = verdict.status;
+  next.shariah_reason_ar = verdict.reason;
   return next;
 }

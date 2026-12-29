@@ -43,7 +43,9 @@ export function statusLabel(status: string): string {
 }
 
 export function parsePositive(value: string): number | null {
-  const text = String(value).replace(/,/g, "").trim();
+  const text = String(value).replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
+    .replace("٫", ".").replace(/[,٬]/g, "").trim();
   if (text === "") return null;
   const n = Number(text);
   if (!Number.isFinite(n) || n < 0) return null;

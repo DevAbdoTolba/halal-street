@@ -4,11 +4,11 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "دفتر",
     short_name: "دفتر",
-    description: "الدفتر: دفتر فلوس شخصي. تقسيم الدخل، المحفظة، فحص الأسهم، الزكاة، والتطهير.",
+    description: "سجّل رصيدك وشوف فلوسك اتغيّرت إزاي مع الوقت.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f8fafc",
-    theme_color: "#0f172a",
+    background_color: "#faf8f1",
+    theme_color: "#124f40",
     lang: "ar",
     dir: "rtl",
     icons: [

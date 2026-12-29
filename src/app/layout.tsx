@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
+import { startupGuard } from "@/lib/startup";
 import { headers } from "next/headers";
-import { Cairo } from "next/font/google";
+import "@fontsource-variable/cairo";
+import "@fontsource-variable/dm-sans";
 import { AnalyticsRoot } from "@/components/AnalyticsRoot";
 import { clientAnalyticsConfig } from "@/lib/analytics-providers";
 import "./globals.css";
-
-const cairo = Cairo({
-  subsets: ["arabic", "latin"],
-  variable: "--font-cairo",
-  display: "swap",
-});
+import "./notebook.css";
+import "./journey.css";
+import "./training.css";
+import "./adventure.css";
+import "./flow.css";
+import "./practice.css";
+import "./discovery.css";
 
 export const metadata: Metadata = {
   title: "دفتر | Daftar",
-  description: "الدفتر: دفتر فلوس شخصي. قسّم الدخل، تابع المحفظة، وافحص أسهم البورصة. بيانات إقفال 24 ديسمبر 2026.",
+  description: "احسب فلوسك تكفّيك كام يوم، سجّل تقدّمك واتعلّم الاستثمار الحلال بتجارب بالجنيه المصري.",
   applicationName: "دفتر",
   appleWebApp: {
     title: "دفتر",
@@ -27,8 +30,9 @@ export default async function RootLayout({
 }>) {
   const host = (await headers()).get("host") ?? undefined;
   return (
-    <html lang="ar" dir="rtl" className={cairo.variable} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: startupGuard }} />
         <meta property="og:title" content="دفتر" />
         <meta property="og:image" content="/og.jpg" />
         <meta property="og:image:type" content="image/jpeg" />
