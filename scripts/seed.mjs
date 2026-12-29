@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { postgresUrl } from "../src/lib/postgres-url.ts";
 
 const url = process.env.DATABASE_URL?.trim() ?? "";
 if (url === "") {
@@ -10,7 +11,7 @@ if (url === "") {
 const stocksFile = JSON.parse(await readFile("data/egx_stocks.json", "utf8"));
 const historyFile = JSON.parse(await readFile("data/egx_history.json", "utf8"));
 const client = new pg.Client({
-  connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url,
+  connectionString: postgresUrl(process.env.DATABASE_URL_UNPOOLED?.trim() || url, true),
   connectionTimeoutMillis: 15000,
 });
 await client.connect();

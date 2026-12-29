@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+import { postgresUrl } from "./postgres-url";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 const published = Boolean(process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL);
@@ -12,7 +13,7 @@ export async function sql<T = Record<string, unknown>>(
 ): Promise<T[]> {
   if (databaseUrl !== "") {
     cache.dbPool ??= new pg.Pool({
-      connectionString: databaseUrl,
+      connectionString: postgresUrl(databaseUrl),
       max: 5,
       connectionTimeoutMillis: 12000,
       idleTimeoutMillis: 10000,
