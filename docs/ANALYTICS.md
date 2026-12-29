@@ -123,3 +123,5 @@ Site configuration → Environment variables. نفس الأسماء، ثم أع�
 ## Learning journey
 
 The journey emits `lesson_open`, `lesson_interact` (first adjustment per lesson visit), `lesson_complete` and `journey_return` through the existing pledge and opt-out checks. Lesson events use a fixed lesson ID. They exclude balances, goals, projections, amounts and notes. Returns mean a notebook load with existing local data and may include reloads. Completion means following a lesson's continuation action. Neither event proves comprehension. Users who explore only the local notebook without accepting the tools pledge are absent from the measurements.
+
+In Clarity, filter sessions with the custom tag `daftar_tool`. Its values are a fixed set of tool names such as `paper`, `screener`, and `retire`, or `index` for the directory. Custom events use event names only, for example `paper_trade`. The tag excludes ticker symbols, amounts, and free text. No second tracking snippet is required.

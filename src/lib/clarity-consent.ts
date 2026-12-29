@@ -20,3 +20,14 @@ export function signalReplayConsent(enabled: boolean) {
     analytics_Storage: enabled ? "granted" : "denied",
   });
 }
+
+// Only send fixed tool names. Hash suffixes can include symbols or user input.
+const tools = new Set([
+  "finance", "retire", "library", "glossary", "time", "paper",
+  "portfolio", "screener", "market", "gold", "zakat", "purify",
+]);
+
+export function clarityTool(hash: string) {
+  const tool = hash.slice(1).split("/", 1)[0];
+  return tools.has(tool) ? tool : "index";
+}

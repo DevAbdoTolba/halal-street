@@ -1,6 +1,6 @@
 "use client";
 
-import { replayAllowed, signalReplayConsent } from "@/lib/clarity-consent";
+import { clarityTool, replayAllowed, signalReplayConsent } from "@/lib/clarity-consent";
 import { readLegalPledge } from "@/lib/legal-pledge";
 import { useEffect } from "react";
 import {
@@ -58,6 +58,12 @@ function pledged(): boolean {
   return Boolean(readLegalPledge());
 }
 
+function tagTool() {
+  if (window.location.pathname === "/tools" && replayAllowed()) {
+    window.clarity?.("set", "daftar_tool", clarityTool(window.location.hash));
+  }
+}
+
 function loadClarity(id: string) {
   // Queue consent before the Microsoft tag initializes.
   if (!window.clarity) {
@@ -65,6 +71,7 @@ function loadClarity(id: string) {
     window.clarity = Object.assign((...args: unknown[]) => { queue.push(args); }, { q: queue });
   }
   signalReplayConsent(true);
+  tagTool();
   return loadScript(`https://www.clarity.ms/tag/${encodeURIComponent(id)}`, {});
 }
 
@@ -135,10 +142,12 @@ export function AnalyticsRoot({ config }: { config: ClientAnalyticsConfig }) {
         window.location.reload();
       }
     };
+    window.addEventListener("hashchange", tagTool);
     window.addEventListener("storage", onStorage);
     window.addEventListener("daftar-legal-signed", onSigned);
     return () => {
       stop();
+      window.removeEventListener("hashchange", tagTool);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("daftar-legal-signed", onSigned);
     };
